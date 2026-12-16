@@ -95,7 +95,7 @@ const tx = (date: string, type: 'INCOME' | 'EXPENSE', amount: string, categoryId
   ({ date, type, amount, categoryId }) as Transaction;
 
 describe('buildCashFlow', () => {
-  it('agrega desde el primer movimiento, por año, mes y categoría', () => {
+  it('calcula la media mensual desde el primer movimiento, sin fechas futuras', () => {
     const flow = buildCashFlow(
       [
         tx('2024-11-10', 'INCOME', '1000.00', 'nomina'),
@@ -106,17 +106,9 @@ describe('buildCashFlow', () => {
       '2026-02-10',
     )!;
 
-    expect(flow.firstDate).toBe('2024-11-10');
-    expect(flow.months).toBe(16);
-    expect(flow.totals).toMatchObject({ income: '1000.00', expense: '500.00', savings: '500.00', savingsPercent: 50 });
-    expect(flow.averages.expense).toBe('31.25');
-    expect(flow.byYear.map((y) => [y.period, y.savings])).toEqual([['2024', '600.00'], ['2026', '-100.00']]);
-    expect(flow.last12Months).toHaveLength(12);
-    expect(flow.last12Months[0].period).toBe('2025-03');
-    expect(flow.expenseByCategory).toEqual([
-      { categoryId: 'casa', total: '400.00', percent: 80, last12: '0.00', last12Percent: 0 },
-      { categoryId: 'ocio', total: '100.00', percent: 20, last12: '100.00', last12Percent: 100 },
-    ]);
+    expect(flow).toEqual({
+      firstDate: '2024-11-10', months: 16, income: '62.50', expense: '31.25', savings: '31.25', savingsPercent: 50,
+    });
   });
 
   it('devuelve null sin movimientos', () => {

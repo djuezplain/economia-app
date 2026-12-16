@@ -9,3 +9,5 @@
 - **T5** — `npm test`, `tsc -b`, lint y revisión visual a escritorio, 375px y vista de impresión.
 - **T6** — Fecha de adquisición (H6) y casillas por sección (H7) + tests.
 - **T7** — Columna, API y edición de la fecha de adquisición; ocultar posiciones cerradas + tests.
+- **T8** — Flujo de caja reducido a la media mensual + tests.
+- **T9** — Las categorías desmarcadas salen del resumen de Patrimonio y sus gráficos + test.
