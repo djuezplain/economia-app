@@ -366,7 +366,11 @@ export function ReportPage() {
     const wealth = buildWealthSummary(data);
     // Las categorías desmarcadas no salen en el resumen de Patrimonio ni en sus gráficos.
     const hidden = INVESTMENT_CATEGORIES.filter((c) => excluded.has(`report-${c}`));
-    const included = { ...data, ...Object.fromEntries(hidden.map((c) => [c, []])) };
+    const included = {
+      ...data,
+      ...Object.fromEntries(hidden.map((c) => [c, []])),
+      ...(excluded.has('report-liquidity') && { bankAccounts: [], cashHoldings: [] }),
+    };
     const summary = buildWealthSummary(included);
     const flow = buildCashFlow(transactions, today);
     const earliestWealth = earliestDataDate(data);
@@ -434,8 +438,14 @@ export function ReportPage() {
             ) : (
               <>
                 <p>
-                  Patrimonio total: <strong>{money(view.summary.total)}</strong> · Liquidez (cuentas y efectivo):{' '}
-                  <strong>{money(view.summary.liquid)}</strong> ({percent(view.summary.liquidPercent)})
+                  Patrimonio total: <strong>{money(view.summary.total)}</strong>
+                  {!excluded.has('report-liquidity') && (
+                    <>
+                      {' '}
+                      · Liquidez (cuentas y efectivo): <strong>{money(view.summary.liquid)}</strong> (
+                      {percent(view.summary.liquidPercent)})
+                    </>
+                  )}
                 </p>
                 <Table
                   caption="Reparto por categoría"
@@ -460,8 +470,12 @@ export function ReportPage() {
                 </div>
               </>
             )}
-            <LiquidityTable caption="Cuentas bancarias" detailHead="Número" rows={view.wealth.accounts} />
-            <LiquidityTable caption="Efectivo" detailHead="Detalle" rows={view.wealth.cash} />
+            {view.wealth.accounts.length + view.wealth.cash.length > 0 && (
+              <ReportSection title="Cuentas bancarias y efectivo" level="h3" {...sectionProps('report-liquidity')}>
+                <LiquidityTable caption="Cuentas bancarias" detailHead="Número" rows={view.wealth.accounts} />
+                <LiquidityTable caption="Efectivo" detailHead="Detalle" rows={view.wealth.cash} />
+              </ReportSection>
+            )}
           </ReportSection>
 
           <ReportSection title="Flujo de caja" {...sectionProps('report-flow')}>
