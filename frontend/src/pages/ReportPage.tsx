@@ -92,7 +92,18 @@ const percent = (value: number | null) =>
 const money = (value: string | null) => (value === null ? '—' : formatCurrency(value));
 const compact = (value: number) => value.toLocaleString('es-ES', { notation: 'compact' });
 
-function Table({ caption, head, rows }: { caption: string; head: string[]; rows: Array<{ key: string; cells: ReactNode[] }> }) {
+/** `screenOnly` es una celda extra al final de cada fila que no se imprime; `excluded` deja la fila fuera del PDF. */
+function Table({
+  caption,
+  head,
+  rows,
+  screenOnly,
+}: {
+  caption: string;
+  head: string[];
+  rows: Array<{ key: string; cells: ReactNode[]; excluded?: boolean; extra?: ReactNode }>;
+  screenOnly?: string;
+}) {
   return (
     <div className="report-scroll">
       <table className="table report-table">
@@ -104,11 +115,16 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
                 {h}
               </th>
             ))}
+            {screenOnly && (
+              <th scope="col" className="no-print">
+                {screenOnly}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.key}>
+            <tr key={row.key} className={row.excluded ? 'no-print report-row-excluded' : undefined}>
               {row.cells.map((cell, i) =>
                 i === 0 ? (
                   <th key={i} scope="row">
@@ -118,6 +134,7 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
                   <td key={i}>{cell}</td>
                 ),
               )}
+              {screenOnly && <td className="no-print">{row.extra}</td>}
             </tr>
           ))}
         </tbody>
@@ -179,8 +196,11 @@ function ReportSection({
   level: Heading = 'h2',
   included,
   onToggle,
+  empty,
   children,
 }: {
+  /** Marcada pero sin nada que imprimir: fuera del PDF, visible en pantalla. */
+  empty?: boolean;
   id: string;
   title: string;
   level?: 'h2' | 'h3';
@@ -189,7 +209,7 @@ function ReportSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={included ? undefined : 'no-print report-excluded'}>
+    <section aria-labelledby={id} className={!included ? 'no-print report-excluded' : empty ? 'no-print' : undefined}>
       <div className="report-section-head">
         <Heading id={id}>{title}</Heading>
         <label className="no-print">
@@ -249,7 +269,11 @@ function PositionTables({
   category,
   positions,
   onSaveDate,
+  excluded,
+  onToggle,
 }: {
+  excluded: ReadonlySet<string>;
+  onToggle: (id: string) => void;
   category: CategoryKey;
   positions: Position[];
   onSaveDate: (category: DatedCategory, id: string, date: string | null) => Promise<void>;
@@ -269,8 +293,18 @@ function PositionTables({
           'Posición', custody, ...(datedCategory ? ['Adquirido el'] : []), 'Invertido', 'Valor actual', 'Plusvalía latente', '%',
           'Valorado el', ...(traded ? ['Dividendos', 'Realizada'] : []),
         ]}
+        screenOnly={category === 'stocks' ? 'En el PDF' : undefined}
         rows={positions.map((p) => ({
           key: p.id,
+          excluded: excluded.has(`stock-${p.id}`),
+          extra: category === 'stocks' && (
+            <input
+              type="checkbox"
+              checked={!excluded.has(`stock-${p.id}`)}
+              onChange={() => onToggle(`stock-${p.id}`)}
+              aria-label={`Incluir ${p.name} en el PDF`}
+            />
+          ),
           cells: [
             p.name,
             p.detail,
@@ -299,16 +333,15 @@ export function ReportPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const today = todayIso();
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
-  const sectionProps = (id: string) => ({
-    id,
-    included: !excluded.has(id),
-    onToggle: () =>
-      setExcluded((current) => {
-        const next = new Set(current);
-        if (!next.delete(id)) next.add(id);
-        return next;
-      }),
-  });
+  const toggle = (id: string) =>
+    setExcluded((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const sectionProps = (id: string) => ({ id, included: !excluded.has(id), onToggle: () => toggle(id) });
+  /** Fuera del PDF por su categoría o, en las acciones, una a una. */
+  const isExcluded = (p: Position) => excluded.has(`report-${p.category}`) || excluded.has(`stock-${p.id}`);
 
   const [onlyLiquidTotal, setOnlyLiquidTotal] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -369,6 +402,7 @@ export function ReportPage() {
     const hidden = INVESTMENT_CATEGORIES.filter((c) => excluded.has(`report-${c}`));
     const included = {
       ...data,
+      stocks: data.stocks.filter((s) => !excluded.has(`stock-${s.id}`)),
       ...Object.fromEntries(hidden.map((c) => [c, []])),
       ...(excluded.has('report-liquidity') && { bankAccounts: [], cashHoldings: [] }),
     };
@@ -538,7 +572,7 @@ export function ReportPage() {
           <section
             aria-labelledby="report-investments"
             className={
-              view.wealth.positions.length > 0 && view.wealth.positions.every((p) => excluded.has(`report-${p.category}`))
+              view.wealth.positions.length > 0 && view.wealth.positions.every(isExcluded)
                 ? 'no-print'
                 : undefined
             }
@@ -559,8 +593,15 @@ export function ReportPage() {
                     level="h3"
                     title={CATEGORY_LABELS[category]}
                     {...sectionProps(`report-${category}`)}
+                    empty={positions.every(isExcluded)}
                   >
-                    <PositionTables category={category} positions={positions} onSaveDate={saveDate} />
+                    <PositionTables
+                      category={category}
+                      positions={positions}
+                      onSaveDate={saveDate}
+                      excluded={excluded}
+                      onToggle={toggle}
+                    />
                   </ReportSection>
                 ) : null;
               })
