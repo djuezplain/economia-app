@@ -149,6 +149,23 @@ describe('ReportPage', () => {
     expect(screen.getByText('Total cuentas bancarias y efectivo:')).toHaveTextContent('1500,00 €');
   });
 
+  it('deja fuera del PDF y del resumen la acción desmarcada', async () => {
+    RESPONSES['/stocks'] = [{ id: 'a', stock: 'Abierta', custodyBank: 'B' }];
+    RESPONSES['/stock-purchases'] = [{ id: '1', stockId: 'a', date: '2026-01-02', createdAt: '1', purchasePrice: '5', shareCount: '2' }];
+    RESPONSES['/stock-valuations'] = [{ id: 'v', stockId: 'a', pricePerShare: '50', date: '2026-01-10' }];
+    mockApi();
+    renderPage();
+
+    const check = await screen.findByRole('checkbox', { name: 'Incluir Abierta en el PDF' });
+    await userEvent.click(check);
+
+    expect(check.closest('tr')).toHaveClass('no-print');
+    expect(check.closest('section')).toHaveClass('no-print');
+    const summary = screen.getByRole('table', { name: 'Reparto por categoría' });
+    expect(within(summary).queryByRole('rowheader', { name: 'Acciones' })).not.toBeInTheDocument();
+    for (const route of ['/stocks', '/stock-purchases', '/stock-valuations']) delete RESPONSES[route];
+  });
+
   it('si falla una carga muestra el error y no deja exportar', async () => {
     mockApi('/stocks');
     renderPage();

@@ -14,3 +14,4 @@
 - **T10** — Gráfico y comparativa mes/año del flujo de caja; fuera la evolución del patrimonio + tests.
 - **T11** — Casilla para cuentas bancarias y efectivo + test.
 - **T12** — Opción de mostrar solo el total de cuentas y efectivo + test.
+- **T13** — Casilla por acción + test.

@@ -1738,6 +1738,9 @@ code {
 .print-only {
   display: none;
 }
+.report-row-excluded {
+  opacity: 0.45;
+}
 .report-section-head {
   display: flex;
   flex-wrap: wrap;
