@@ -58,7 +58,10 @@ describe('ReportPage', () => {
     expect(screen.queryByText(/ES9121000418/)).not.toBeInTheDocument();
     const flow = screen.getByRole('table', { name: /Media mensual desde/ });
     expect(within(flow).getByRole('rowheader', { name: 'Gastos' })).toBeInTheDocument();
-    expect(screen.queryByRole('table', { name: 'Gasto por categoría' })).not.toBeInTheDocument();
+    const byYear = screen.getByRole('table', { name: 'Gastos por mes y año' });
+    expect(within(byYear).getByRole('columnheader', { name: '2026' })).toBeInTheDocument();
+    expect(within(byYear).getByRole('row', { name: /Enero 700,00/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Evolución del patrimonio/)).not.toBeInTheDocument();
     expect(screen.getByText('Sin posiciones registradas.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Exportar a PDF' }));
