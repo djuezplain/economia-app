@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import { useAuth } from '../auth/auth-context';
@@ -175,21 +176,52 @@ function LiquidityTable({ caption, detailHead, rows }: { caption: string; detail
   );
 }
 
+/** Bloque del informe con su casilla; desmarcado sigue en pantalla pero no sale en el PDF. */
+function ReportSection({
+  id,
+  title,
+  level: Heading = 'h2',
+  included,
+  onToggle,
+  children,
+}: {
+  id: string;
+  title: string;
+  level?: 'h2' | 'h3';
+  included: boolean;
+  onToggle: (id: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className={included ? undefined : 'no-print report-excluded'}>
+      <div className="report-section-head">
+        <Heading id={id}>{title}</Heading>
+        <label className="no-print">
+          <input type="checkbox" checked={included} onChange={() => onToggle(id)} aria-label={`Incluir ${title} en el PDF`} />{' '}
+          Incluir en el PDF
+        </label>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 function PositionTables({ category, positions }: { category: CategoryKey; positions: Position[] }) {
   const label = CATEGORY_LABELS[category];
   const traded = category === 'stocks' || category === 'funds';
   const open = positions.filter((p) => !p.closed);
   const closed = positions.filter((p) => p.closed);
   const custody = category === 'vehicles' ? 'Matrícula' : 'Entidad';
+  const dated = traded || category === 'pensionPlans';
+  const acquired = (p: Position) => (dated ? [p.acquiredDate ? longDate(p.acquiredDate) : '—'] : []);
 
   return (
     <>
-      <h3>{label}</h3>
       {open.length > 0 && (
         <Table
           caption={`${label}: posiciones abiertas`}
           head={[
-            'Posición', custody, 'Invertido', 'Valor actual', 'Plusvalía latente', '%', 'Valorado el',
+            'Posición', custody, ...(dated ? ['Adquirido el'] : []), 'Invertido', 'Valor actual', 'Plusvalía latente', '%', 'Valorado el',
             ...(traded ? ['Dividendos', 'Realizada'] : []),
           ]}
           rows={open.map((p) => ({
@@ -197,6 +229,7 @@ function PositionTables({ category, positions }: { category: CategoryKey; positi
             cells: [
               p.name,
               p.detail,
+              ...acquired(p),
               money(p.invested),
               p.current === null ? 'Sin valoración' : money(p.current),
               money(p.gain),
@@ -210,8 +243,8 @@ function PositionTables({ category, positions }: { category: CategoryKey; positi
       {closed.length > 0 && (
         <Table
           caption={`${label}: posiciones cerradas`}
-          head={['Posición', custody, 'Plusvalía realizada', 'Dividendos']}
-          rows={closed.map((p) => ({ key: p.id, cells: [p.name, p.detail, money(p.realized), money(p.dividends)] }))}
+          head={['Posición', custody, ...(dated ? ['Adquirido el'] : []), 'Plusvalía realizada', 'Dividendos']}
+          rows={closed.map((p) => ({ key: p.id, cells: [p.name, p.detail, ...acquired(p), money(p.realized), money(p.dividends)] }))}
         />
       )}
     </>
@@ -228,6 +261,17 @@ export function ReportPage() {
   const [report, setReport] = useState<Awaited<ReturnType<typeof loadReport>> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const today = todayIso();
+  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const sectionProps = (id: string) => ({
+    id,
+    included: !excluded.has(id),
+    onToggle: () =>
+      setExcluded((current) => {
+        const next = new Set(current);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      }),
+  });
 
   useEffect(() => {
     if (!isAuthenticated || !isOnline) return;
@@ -316,8 +360,7 @@ export function ReportPage() {
             <span className="report-hint">En el diálogo de impresión, elige «Guardar como PDF».</span>
           </p>
 
-          <section aria-labelledby="report-wealth">
-            <h2 id="report-wealth">Patrimonio</h2>
+          <ReportSection title="Patrimonio" {...sectionProps('report-wealth')}>
             {view.wealth.missing.length > 0 && (
               <p className="report-warning">
                 No suman en el total por no tener valoración o saldo: {view.wealth.missing.join(', ')}.
@@ -377,10 +420,9 @@ export function ReportPage() {
             )}
             <LiquidityTable caption="Cuentas bancarias" detailHead="Número" rows={view.wealth.accounts} />
             <LiquidityTable caption="Efectivo" detailHead="Detalle" rows={view.wealth.cash} />
-          </section>
+          </ReportSection>
 
-          <section aria-labelledby="report-flow">
-            <h2 id="report-flow">Flujo de caja</h2>
+          <ReportSection title="Flujo de caja" {...sectionProps('report-flow')}>
             {!view.flow ? (
               <p>Sin movimientos registrados.</p>
             ) : (
@@ -401,9 +443,16 @@ export function ReportPage() {
                 <CategoryTable caption="Ingreso por categoría" rows={view.flow.incomeByCategory} categories={report.categories} />
               </>
             )}
-          </section>
+          </ReportSection>
 
-          <section aria-labelledby="report-investments">
+          <section
+            aria-labelledby="report-investments"
+            className={
+              view.wealth.positions.length > 0 && view.wealth.positions.every((p) => excluded.has(`report-${p.category}`))
+                ? 'no-print'
+                : undefined
+            }
+          >
             <h2 id="report-investments">Detalle de inversiones y bienes</h2>
             {view.wealth.positions.length === 0 ? (
               <p>Sin posiciones registradas.</p>
@@ -411,7 +460,14 @@ export function ReportPage() {
               INVESTMENT_CATEGORIES.map((category) => {
                 const positions = view.wealth.positions.filter((p) => p.category === category);
                 return positions.length > 0 ? (
-                  <PositionTables key={category} category={category} positions={positions} />
+                  <ReportSection
+                    key={category}
+                    level="h3"
+                    title={CATEGORY_LABELS[category]}
+                    {...sectionProps(`report-${category}`)}
+                  >
+                    <PositionTables category={category} positions={positions} />
+                  </ReportSection>
                 ) : null;
               })
             )}
