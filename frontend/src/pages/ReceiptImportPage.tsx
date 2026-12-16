@@ -4,12 +4,20 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { confirmReceiptImport, previewReceiptImport } from '../api/receipt-import';
-import type { ConfirmReceiptLine, ConfirmReceiptPayload, ReceiptPreview } from '../api/receipt-import';
+import type { ConfirmImportPayload, ReceiptPreview } from '../api/receipt-import';
 import { listSupermarkets, searchProducts } from '../api/groceries';
 import type { Product, Supermarket } from '../api/groceries';
 import { ApiError } from '../api/client';
 import { ReceiptFieldsEditor } from '../components/ReceiptFieldsEditor';
-import { NEW_OPTION_VALUE, newLineKey } from '../components/receipt-line.types';
+import { TagPicker } from '../components/TagPicker';
+import { MAX_NOTE_LENGTH } from '../components/ReceiptNoteSection';
+import { EMPTY_TAG_PICKER_VALUE } from '../components/tag-picker.types';
+import type { TagPickerValue } from '../components/tag-picker.types';
+import { listReceiptTags } from '../api/receipt-tags';
+import type { ReceiptTag } from '../api/receipt-tags';
+import { canSaveReceipt, NEW_OPTION_VALUE, newLineKey, toConfirmLines } from '../components/receipt-line.types';
+import { describeDocument } from '../components/ReceiptDocumentSection';
+import { ACCEPTED_DOCUMENTS, prepareUpload } from './receipt-upload';
 import type { EditableLine } from '../components/receipt-line.types';
 
 function toEditableLines(preview: ReceiptPreview): EditableLine[] {
@@ -49,19 +57,44 @@ export function ReceiptImportPage() {
   const [date, setDate] = useState('');
   const [printedTotal, setPrintedTotal] = useState('');
   const [lines, setLines] = useState<EditableLine[] | null>(null);
+  // Spec 048 H1: el documento ya guardado como pendiente en la vista previa,
+  // y una URL local del fichero elegido para verlo junto a lo reconocido.
+  const [document, setDocument] = useState<ReceiptPreview['document'] | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
 
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [confirmedReceiptId, setConfirmedReceiptId] = useState<string | null>(null);
+  // Spec 051 H1 criterio 5: etiquetas elegidas al revisar.
+  const [availableTags, setAvailableTags] = useState<ReceiptTag[]>([]);
+  const [tags, setTags] = useState<TagPickerValue>(EMPTY_TAG_PICKER_VALUE);
+  // Spec 051 H4 criterio 1.
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     if (!isAuthenticated) return;
     void listSupermarkets().then(setSupermarkets);
     void searchProducts().then(setProducts);
+    listReceiptTags()
+      .then(setAvailableTags)
+      .catch(() => setAvailableTags([]));
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!selectedFile || !selectedFile.type.startsWith('image/') || typeof URL.createObjectURL !== 'function') return;
+    const url = URL.createObjectURL(selectedFile);
+    setLocalPreviewUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+      setLocalPreviewUrl(null);
+    };
+  }, [selectedFile]);
 
   function resetPreviewState() {
     setLines(null);
+    setTags(EMPTY_TAG_PICKER_VALUE);
+    setNote('');
+    setDocument(null);
     setSupermarketId(NEW_OPTION_VALUE);
     setSupermarketName('');
     setDate('');
@@ -82,7 +115,15 @@ export function ReceiptImportPage() {
     setPreviewError(null);
     setIsPreviewing(true);
     try {
-      const result = await previewReceiptImport(selectedFile);
+      // Spec 048 H1 criterio 8 / plan.md §4: se reduce la foto y se avisa
+      // por tamaño antes de subir nada.
+      const { file, error } = await prepareUpload(selectedFile);
+      if (error) {
+        setPreviewError(error);
+        return;
+      }
+      const result = await previewReceiptImport(file);
+      setDocument(result.document);
       setSupermarketId(result.supermarket.matchedId ?? NEW_OPTION_VALUE);
       setSupermarketName(result.supermarket.suggestedName ?? '');
       setDate(result.date ?? '');
@@ -115,20 +156,14 @@ export function ReceiptImportPage() {
     setConfirmError(null);
     setIsConfirming(true);
     try {
-      const payload: ConfirmReceiptPayload = {
+      const payload: ConfirmImportPayload = {
+        documentId: document?.id,
         supermarket: supermarketId ? { id: supermarketId } : { name: supermarketName },
         date,
         printedTotal: printedTotal || undefined,
-        lines: lines.map(
-          (line): ConfirmReceiptLine => ({
-            description: line.description,
-            quantity: line.quantity,
-            unit: line.unit,
-            pricePerUnit: line.pricePerUnit,
-            amount: line.amount,
-            product: line.productId ? { id: line.productId } : { name: line.productName },
-          }),
-        ),
+        lines: toConfirmLines(lines),
+        tags: { tagIds: tags.existing.map((t) => t.id), newTags: tags.newNames },
+        note: note.trim() === '' ? undefined : note,
       };
       const result = await confirmReceiptImport(payload);
       setConfirmedReceiptId(result.receiptId);
@@ -172,21 +207,23 @@ export function ReceiptImportPage() {
     <main>
       <h1>Importar ticket</h1>
       <p>
-        Sube la foto de un ticket de supermercado para reconocer sus productos y precios automáticamente. Antes de
-        guardar nada podrás revisar y corregir cada línea — el reconocimiento automático puede fallar, especialmente
-        en los nombres de producto y en el total impreso.
+        Sube la foto o el PDF de un ticket o una factura, de cualquier comercio, para reconocer automáticamente la
+        fecha, el comercio, el total y, si los hay, sus productos y precios. Antes de guardar nada podrás revisar y
+        corregir cada dato — el reconocimiento automático puede fallar, especialmente en los nombres de producto y en
+        el total impreso. Si no te interesa el desglose (una factura de la luz, por ejemplo), puedes guardarlo solo con
+        el total. La foto o el PDF se guarda junto con el ticket.
       </p>
 
       <section>
-        <h2>1. Subir imagen</h2>
+        <h2>1. Subir la foto o el PDF</h2>
         <form onSubmit={(e) => void handlePreview(e)}>
-          <label htmlFor="receipt-import-file">Foto del ticket</label>
+          <label htmlFor="receipt-import-file">Foto o PDF del ticket</label>
           {/* Sin `capture`: con ese atributo, algunos navegadores móviles
               (sobre todo iOS Safari) abren la cámara directamente en vez de
               ofrecer también la opción de elegir una foto ya existente de
               la galería — spec.md §3 ya preveía el selector de fichero
               estándar con ambas opciones, no una vista de cámara forzada. */}
-          <input id="receipt-import-file" type="file" accept="image/*" className="input" onChange={handleFileChange} />
+          <input id="receipt-import-file" type="file" accept={ACCEPTED_DOCUMENTS} className="input" onChange={handleFileChange} />
 
           {previewError && <p role="alert">{previewError}</p>}
 
@@ -199,6 +236,15 @@ export function ReceiptImportPage() {
       {lines && confirmedReceiptId === null && (
         <section>
           <h2>2. Revisar y corregir</h2>
+
+          {document && (
+            <div className="card" aria-label="Documento subido">
+              <p className="card-meta">
+                Se guardará con el ticket: {describeDocument(document)}
+              </p>
+              {localPreviewUrl && <img className="receipt-document-image" src={localPreviewUrl} alt="Foto del ticket subida" />}
+            </div>
+          )}
 
           <ReceiptFieldsEditor
             supermarkets={supermarkets}
@@ -215,11 +261,30 @@ export function ReceiptImportPage() {
             onUpdateLine={updateLine}
             onRemoveLine={removeLine}
             onAddLine={addLine}
+            onClearLines={() => setLines([])}
           />
+
+          <div className="field">
+            <span className="card-meta">Etiquetas</span>
+            <TagPicker available={availableTags} value={tags} onChange={setTags} disabled={isConfirming} />
+          </div>
+
+          <div className="field">
+            <label htmlFor="receipt-import-note">Nota (opcional)</label>
+            <textarea
+              id="receipt-import-note"
+              className="input receipt-note"
+              rows={2}
+              maxLength={MAX_NOTE_LENGTH}
+              placeholder="Número de serie, para qué fue la compra…"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
 
           {confirmError && <p role="alert">{confirmError}</p>}
 
-          <button type="button" className="btn btn-primary" disabled={isConfirming || lines.length === 0} onClick={() => void handleConfirm()}>
+          <button type="button" className="btn btn-primary" disabled={isConfirming || !canSaveReceipt(lines, printedTotal)} onClick={() => void handleConfirm()}>
             {isConfirming ? 'Guardando…' : 'Confirmar'}
           </button>
         </section>

@@ -82,7 +82,7 @@ export function bankAccountsValueAsOf(accounts: BankAccount[], balances: BankAcc
 
 /** H1 criterio 1/2 (spec.md): a diferencia de la tarjeta "Total" (siempre "hoy"), aquí solo
  *  cuentan las compras y ventas con `date <= asOf` (plan.md §1; las ventas se restan desde
- *  spec 047: sin ellas la evolución seguía contando participaciones ya vendidas). */
+ *  spec 052: sin ellas la evolución seguía contando participaciones ya vendidas). */
 export function stocksValueAsOf(
   stocks: Stock[],
   purchases: StockPurchase[],

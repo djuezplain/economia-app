@@ -6,6 +6,12 @@ export interface TableImportSummary {
   total: number;
   toImport: number;
   alreadyExisting: number;
+  /**
+   * Filas que no se importan: documentos de tickets sin su fichero o con otro
+   * SHA-256 (spec 048), o filas que apuntan a datos que no son de la cuenta
+   * (spec 050).
+   */
+  omitted?: number;
 }
 
 export type DataImportSummary = Record<string, TableImportSummary>;
@@ -25,6 +31,7 @@ export const DATA_TABLE_LABELS: Record<string, string> = {
   stockDividends: 'Dividendos de acciones',
   funds: 'Fondos de inversión',
   fundPurchases: 'Compras de fondos',
+  fundSales: 'Ventas de fondos',
   fundValuations: 'Valoraciones de fondos',
   fundDividends: 'Dividendos de fondos',
   cryptos: 'Cripto',
@@ -37,6 +44,18 @@ export const DATA_TABLE_LABELS: Record<string, string> = {
   pensionPlanValuations: 'Valoraciones de planes de pensiones',
   cashHoldings: 'Efectivo',
   cashBalances: 'Saldos de efectivo',
+  recurringTransactions: 'Movimientos recurrentes',
+  recurringOccurrenceResolutions: 'Ocurrencias recurrentes resueltas',
+  recurringReconciliationDismissals: 'Descartes de conciliación de recibos',
+  supermarkets: 'Comercios',
+  products: 'Productos',
+  receipts: 'Tickets y facturas',
+  receiptTags: 'Etiquetas de tickets',
+  receiptTagLinks: 'Etiquetas puestas en tickets',
+  receiptLines: 'Líneas de tickets',
+  receiptDocuments: 'Documentos de tickets',
+  shoppingLists: 'Listas de la compra',
+  shoppingListItems: 'Elementos de listas de la compra',
 };
 
 function fileFormData(file: File): FormData {

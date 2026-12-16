@@ -37,6 +37,7 @@ const NAV_ITEMS = [
     ],
   },
   { to: '/calendar', end: false, label: 'Calendario', icon: '📅' },
+  { to: '/recurring', end: false, label: 'Recurrentes', icon: '🔁' },
   {
     to: '/dashboard',
     end: false,
@@ -69,13 +70,14 @@ const NAV_ITEMS = [
   {
     to: '/tickets',
     end: false,
-    label: 'Tickets de supermercado',
+    label: 'Tickets y facturas',
     icon: '🧾',
     children: [
       { to: '/tickets/importar', end: true, label: 'Importar ticket', icon: '📷' },
       { to: '/tickets', end: true, label: 'Historial', icon: '📋' },
       { to: '/tickets/productos', end: false, label: 'Productos', icon: '⚖️' },
       { to: '/tickets/cesta', end: false, label: 'Cesta de la compra', icon: '🛒' },
+      { to: '/tickets/etiquetas', end: false, label: 'Etiquetas', icon: '🏷️' },
     ],
   },
   { to: '/informe', end: false, label: 'Informe asesor', icon: '📄' },

@@ -1,4 +1,4 @@
-# Spec 047 — Informe para asesor financiero
+# Spec 052 — Informe para asesor financiero
 
 **Fase:** 1 de 4
 

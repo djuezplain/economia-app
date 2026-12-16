@@ -17,6 +17,7 @@ import { MovementsListPage } from './pages/MovementsListPage';
 import { MovementsSummaryPage } from './pages/MovementsSummaryPage';
 import { RegisterMovementPage } from './pages/RegisterMovementPage';
 import { CalendarPage } from './pages/CalendarPage';
+import { RecurringPage } from './pages/RecurringPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ImportPage } from './pages/ImportPage';
 import { GoalsPage } from './pages/GoalsPage';
@@ -31,6 +32,7 @@ import { ReceiptDetailPage } from './pages/ReceiptDetailPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ShoppingListsPage } from './pages/ShoppingListsPage';
+import { ReceiptTagsPage } from './pages/ReceiptTagsPage';
 import { ShoppingListDetailPage } from './pages/ShoppingListDetailPage';
 
 function App() {
@@ -52,6 +54,7 @@ function App() {
               <Route path="register/:id" element={<RegisterMovementPage />} />
             </Route>
             <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/recurring" element={<RecurringPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/informe" element={<ReportPage />} />
             <Route path="/patrimonio" element={<WealthPage />} />
@@ -62,6 +65,7 @@ function App() {
             <Route path="/tickets/productos" element={<ProductsPage />} />
             <Route path="/tickets/cesta/:id" element={<ShoppingListDetailPage />} />
             <Route path="/tickets/cesta" element={<ShoppingListsPage />} />
+            <Route path="/tickets/etiquetas" element={<ReceiptTagsPage />} />
             <Route path="/tickets/:id" element={<ReceiptDetailPage />} />
             <Route path="/tickets" element={<ReceiptsPage />} />
             <Route path="/import" element={<ImportPage />} />

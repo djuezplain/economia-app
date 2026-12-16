@@ -12,12 +12,18 @@ export interface UserProfile {
   // H8 (spec 001): decide qué pide el modal de borrado de cuenta — contraseña
   // o email de confirmación (ver DeleteAccountPayload).
   hasPassword: boolean;
+  /** Spec 049 H1 criterio 6: interruptor global de los avisos de recibos por email. */
+  recurringReminderEmails: boolean;
+  /** Spec 051 H5 criterio 4. */
+  warrantyReminderEmails: boolean;
 }
 
 export interface UpdateProfileInput {
   name?: string;
   currency?: string;
   locale?: string;
+  recurringReminderEmails?: boolean;
+  warrantyReminderEmails?: boolean;
 }
 
 export interface ChangePasswordInput {
@@ -43,6 +49,15 @@ export function changePassword(input: ChangePasswordInput): Promise<MessageRespo
 
 // H8 (spec 001), criterio 1. Forma exacta del JSON del backend no importa
 // mucho aquí más allá de "es un objeto serializable": se descarga tal cual.
+/**
+ * Spec 048: la copia completa como `.zip` (`datos.json` y los documentos de
+ * los tickets). `exportAccountData` sigue existiendo como exportación de
+ * solo datos.
+ */
+export function exportAccountArchive(): Promise<Blob> {
+  return api.getBlob('/users/me/export/archive');
+}
+
 export function exportAccountData(): Promise<Record<string, unknown>> {
   return api.get<Record<string, unknown>>('/users/me/export');
 }

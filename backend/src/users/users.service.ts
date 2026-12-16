@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, and, isNotNull } from 'drizzle-orm';
 import * as argon2 from 'argon2';
 import { DB } from '../db/db.module.js';
 import type { Database } from '../db/db.module.js';
@@ -8,6 +8,18 @@ import {
   bankAccounts,
   cashBalances,
   cashHoldings,
+  recurringOccurrenceResolutions,
+  recurringReconciliationDismissals,
+  supermarkets,
+  products,
+  receipts,
+  receiptLines,
+  shoppingLists,
+  shoppingListItems,
+  receiptDocuments,
+  receiptTags,
+  receiptTagLinks,
+  recurringTransactions,
   categories,
   cryptoPurchases,
   cryptoValuations,
@@ -15,6 +27,7 @@ import {
   expenseBudgets,
   fundDividends,
   fundPurchases,
+  fundSales,
   fundValuations,
   funds,
   pensionPlanContributions,
@@ -34,6 +47,7 @@ import {
 import { SessionsService } from '../auth/sessions.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { accountDeletedEmail } from '../mail/templates.js';
+import { archivePathFor } from '../receipt-import/document-type.js';
 import { AuditLogService } from '../audit/audit-log.service.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
@@ -56,6 +70,10 @@ export interface UserProfile {
    * intentar primero y fallar. Nunca se expone `passwordHash` en sí.
    */
   hasPassword: boolean;
+  /** Spec 049 H1 criterio 6. */
+  recurringReminderEmails: boolean;
+  /** Spec 051 H5 criterio 4. */
+  warrantyReminderEmails: boolean;
 }
 
 /**
@@ -66,7 +84,7 @@ export interface UserProfile {
  * quedó anotado como tarea en `plan.md`: hueco encontrado al desglosar
  * `tasks.md`, corregido aquí (T2.2), no un cambio de alcance nuevo.
  *
- * Spec 032 (plan.md §2) amplía `economicData` de 2 a las 24 tablas de datos
+ * Spec 032 (plan.md §2) amplía `economicData` de 2 a las 26 tablas de datos
  * económicos que existen hoy (specs 019-031 habían quedado fuera) y añade
  * `formatVersion` — este mismo endpoint (`GET /users/me/export`) pasa a
  * servir a la vez para la obligación RGPD (H8) y como copia de seguridad
@@ -110,6 +128,8 @@ export class UsersService {
     if (dto.name !== undefined) updates.name = dto.name;
     if (dto.currency !== undefined) updates.currency = dto.currency;
     if (dto.locale !== undefined) updates.locale = dto.locale;
+    if (dto.recurringReminderEmails !== undefined) updates.recurringReminderEmails = dto.recurringReminderEmails;
+    if (dto.warrantyReminderEmails !== undefined) updates.warrantyReminderEmails = dto.warrantyReminderEmails;
 
     const [updated] = await this.db.update(users).set(updates).where(eq(users.id, userId)).returning();
     if (!updated) {
@@ -179,6 +199,7 @@ export class UsersService {
       userVehicles,
       userPensionPlans,
       userCashHoldings,
+      userRecurringTransactions,
     ] = await Promise.all([
       this.db.query.categories.findMany({ where: eq(categories.userId, userId) }),
       this.db.query.transactions.findMany({ where: eq(transactions.userId, userId) }),
@@ -191,6 +212,7 @@ export class UsersService {
       this.db.query.vehicles.findMany({ where: eq(vehicles.userId, userId) }),
       this.db.query.pensionPlans.findMany({ where: eq(pensionPlans.userId, userId) }),
       this.db.query.cashHoldings.findMany({ where: eq(cashHoldings.userId, userId) }),
+      this.db.query.recurringTransactions.findMany({ where: eq(recurringTransactions.userId, userId) }),
     ]);
 
     const bankAccountIds = userBankAccounts.map((a) => a.id);
@@ -200,6 +222,7 @@ export class UsersService {
     const vehicleIds = userVehicles.map((v) => v.id);
     const pensionPlanIds = userPensionPlans.map((p) => p.id);
     const cashHoldingIds = userCashHoldings.map((h) => h.id);
+    const recurringIds = userRecurringTransactions.map((r) => r.id);
 
     const [
       userBankAccountBalances,
@@ -208,6 +231,7 @@ export class UsersService {
       userStockValuations,
       userStockDividends,
       userFundPurchases,
+      userFundSales,
       userFundValuations,
       userFundDividends,
       userCryptoPurchases,
@@ -216,6 +240,8 @@ export class UsersService {
       userPensionPlanContributions,
       userPensionPlanValuations,
       userCashBalances,
+      userRecurringResolutions,
+      userReconciliationDismissals,
     ] = await Promise.all([
       bankAccountIds.length
         ? this.db.query.bankAccountBalances.findMany({ where: inArray(bankAccountBalances.bankAccountId, bankAccountIds) })
@@ -225,6 +251,7 @@ export class UsersService {
       stockIds.length ? this.db.query.stockValuations.findMany({ where: inArray(stockValuations.stockId, stockIds) }) : [],
       stockIds.length ? this.db.query.stockDividends.findMany({ where: inArray(stockDividends.stockId, stockIds) }) : [],
       fundIds.length ? this.db.query.fundPurchases.findMany({ where: inArray(fundPurchases.fundId, fundIds) }) : [],
+      fundIds.length ? this.db.query.fundSales.findMany({ where: inArray(fundSales.fundId, fundIds) }) : [],
       fundIds.length ? this.db.query.fundValuations.findMany({ where: inArray(fundValuations.fundId, fundIds) }) : [],
       fundIds.length ? this.db.query.fundDividends.findMany({ where: inArray(fundDividends.fundId, fundIds) }) : [],
       cryptoIds.length ? this.db.query.cryptoPurchases.findMany({ where: inArray(cryptoPurchases.cryptoId, cryptoIds) }) : [],
@@ -237,6 +264,14 @@ export class UsersService {
         ? this.db.query.pensionPlanValuations.findMany({ where: inArray(pensionPlanValuations.pensionPlanId, pensionPlanIds) })
         : [],
       cashHoldingIds.length ? this.db.query.cashBalances.findMany({ where: inArray(cashBalances.cashHoldingId, cashHoldingIds) }) : [],
+      recurringIds.length
+        ? this.db.query.recurringOccurrenceResolutions.findMany({ where: inArray(recurringOccurrenceResolutions.recurringId, recurringIds) })
+        : [],
+      recurringIds.length
+        ? this.db.query.recurringReconciliationDismissals.findMany({
+            where: inArray(recurringReconciliationDismissals.recurringId, recurringIds),
+          })
+        : [],
     ]);
 
     return {
@@ -257,6 +292,7 @@ export class UsersService {
         stockDividends: userStockDividends,
         funds: userFunds,
         fundPurchases: userFundPurchases,
+        fundSales: userFundSales,
         fundValuations: userFundValuations,
         fundDividends: userFundDividends,
         cryptos: userCryptos,
@@ -269,6 +305,10 @@ export class UsersService {
         pensionPlanValuations: userPensionPlanValuations,
         cashHoldings: userCashHoldings,
         cashBalances: userCashBalances,
+        recurringTransactions: userRecurringTransactions,
+        recurringOccurrenceResolutions: userRecurringResolutions,
+        recurringReconciliationDismissals: userReconciliationDismissals,
+        ...(await this.exportGroceries(userId)),
       },
     };
   }
@@ -333,6 +373,62 @@ export class UsersService {
     return user;
   }
 
+  /**
+   * Spec 048 (plan.md §3.4): tickets, comercios, productos y listas de la
+   * compra. Las tablas hijas (`receiptLines`, `shoppingListItems`) no tienen
+   * `userId`: se filtran por las filas padre del usuario.
+   */
+  private async exportGroceries(
+    userId: string,
+  ): Promise<
+    Pick<EconomicData, 'supermarkets' | 'products' | 'receipts' | 'receiptTags' | 'receiptTagLinks' | 'receiptLines' | 'receiptDocuments' | 'shoppingLists' | 'shoppingListItems'>
+  > {
+    const [userSupermarkets, userProducts, userReceipts, userShoppingLists, userReceiptTags] = await Promise.all([
+      this.db.query.supermarkets.findMany({ where: eq(supermarkets.userId, userId) }),
+      this.db.query.products.findMany({ where: eq(products.userId, userId) }),
+      this.db.query.receipts.findMany({ where: eq(receipts.userId, userId) }),
+      this.db.query.shoppingLists.findMany({ where: eq(shoppingLists.userId, userId) }),
+      this.db.query.receiptTags.findMany({ where: eq(receiptTags.userId, userId) }),
+    ]);
+    const receiptIds = userReceipts.map((r) => r.id);
+    const listIds = userShoppingLists.map((l) => l.id);
+    const [userReceiptLines, userShoppingListItems, userDocuments, userTagLinks] = await Promise.all([
+      receiptIds.length ? this.db.query.receiptLines.findMany({ where: inArray(receiptLines.receiptId, receiptIds) }) : [],
+      listIds.length ? this.db.query.shoppingListItems.findMany({ where: inArray(shoppingListItems.shoppingListId, listIds) }) : [],
+      // Spec 048: solo metadatos (sin `content`), y solo de documentos ya
+      // asociados a un ticket — los pendientes de una vista previa no son datos.
+      this.db
+        .select({
+          id: receiptDocuments.id,
+          userId: receiptDocuments.userId,
+          receiptId: receiptDocuments.receiptId,
+          mimeType: receiptDocuments.mimeType,
+          sizeBytes: receiptDocuments.sizeBytes,
+          sha256: receiptDocuments.sha256,
+          originalFilename: receiptDocuments.originalFilename,
+          pageCount: receiptDocuments.pageCount,
+          // Spec 051 H7: el texto reconocido viaja con el documento; la miniatura no (se regenera).
+          ocrText: receiptDocuments.ocrText,
+          ocrReadAt: receiptDocuments.ocrReadAt,
+          createdAt: receiptDocuments.createdAt,
+        })
+        .from(receiptDocuments)
+        .where(and(eq(receiptDocuments.userId, userId), isNotNull(receiptDocuments.receiptId))),
+      receiptIds.length ? this.db.query.receiptTagLinks.findMany({ where: inArray(receiptTagLinks.receiptId, receiptIds) }) : [],
+    ]);
+    return {
+      supermarkets: userSupermarkets,
+      products: userProducts,
+      receipts: userReceipts,
+      receiptTags: userReceiptTags,
+      receiptTagLinks: userTagLinks,
+      receiptLines: userReceiptLines,
+      receiptDocuments: userDocuments.map((d) => ({ ...d, file: archivePathFor(d.id, d.mimeType) })),
+      shoppingLists: userShoppingLists,
+      shoppingListItems: userShoppingListItems,
+    };
+  }
+
   private toProfile(user: UserRow): UserProfile {
     return {
       id: user.id,
@@ -343,6 +439,8 @@ export class UsersService {
       status: user.status,
       createdAt: user.createdAt,
       hasPassword: user.passwordHash !== null,
+      recurringReminderEmails: user.recurringReminderEmails,
+      warrantyReminderEmails: user.warrantyReminderEmails,
     };
   }
 }

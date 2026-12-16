@@ -59,7 +59,7 @@ describe('bankAccountsValueAsOf', () => {
 });
 
 describe('stocksValueAsOf', () => {
-  it('resta las ventas hechas hasta esa fecha, no las posteriores (spec 047)', () => {
+  it('resta las ventas hechas hasta esa fecha, no las posteriores (spec 052)', () => {
     const stocks = [{ id: 's1' }] as never;
     const purchases = [{ id: 'p1', stockId: 's1', shareCount: '10', purchasePrice: '1', date: '2026-01-01', createdAt: '1' }] as never;
     const sales = [{ id: 'v1', stockId: 's1', shareCount: '4', salePrice: '2', date: '2026-03-01', createdAt: '2' }] as never;

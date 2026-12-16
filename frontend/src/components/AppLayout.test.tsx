@@ -18,7 +18,7 @@ const PROFILE: usersApi.UserProfile = {
   locale: 'es',
   status: 'ACTIVE',
   createdAt: '2026-01-01T00:00:00.000Z',
-  hasPassword: true,
+  hasPassword: true, recurringReminderEmails: true, warrantyReminderEmails: true,
 };
 
 describe('AppLayout', () => {
@@ -110,7 +110,7 @@ describe('AppLayout', () => {
       'Categorías',
       'Ingresos y gastos',
       'Dashboard',
-      'Tickets de supermercado',
+      'Tickets y facturas',
       'Importar Excel',
       'Objetivos y presupuestos',
       'Tu perfil',

@@ -1,4 +1,4 @@
-# Plan — Spec 047
+# Plan — Spec 052
 
 **Fase:** 2 de 4. Solo frontend, sin dependencias nuevas.
 

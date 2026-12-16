@@ -1,4 +1,4 @@
-// Spec 047 (informe para asesor financiero). Funciones puras sobre los mismos
+// Spec 052 (informe para asesor financiero). Funciones puras sobre los mismos
 // datos que ya cargan Patrimonio y Movimientos; mismos criterios que la tarjeta
 // "Total" de `WealthPage.tsx` (última valoración conocida, lo que queda en
 // cartera tras ventas FIFO).

@@ -14,15 +14,31 @@ import {
   bankAccounts,
   categories,
   emailTokens,
+  fundSales,
+  funds,
   oauthAccounts,
+  products,
+  receiptDocuments,
+  receiptLines,
+  receiptTagLinks,
+  receiptTags,
+  receipts,
+  recurringOccurrenceResolutions,
+  recurringReconciliationDismissals,
+  recurringRemindersSent,
+  recurringTransactions,
   sessions,
+  shoppingListItems,
+  shoppingLists,
   stockDividends,
   stockPurchases,
   stockSales,
   stockValuations,
   stocks,
+  supermarkets,
   transactions,
   users,
+  warrantyRemindersSent,
 } from '../src/db/schema/index.js';
 import { ECONOMIC_DATA_TABLE_ORDER } from '../src/data-export/account-export.types.js';
 import { AuthService } from '../src/auth/auth.service.js';
@@ -82,7 +98,7 @@ describe('Exportar y eliminar cuenta (e2e) — spec 001 H8', () => {
       await request(app.getHttpServer()).get('/users/me/export').expect(401);
     });
 
-    it('sin datos, devuelve el perfil con las 24 tablas de economicData vacías (H8 criterio 1 / spec 032 H1)', async () => {
+    it('sin datos, devuelve el perfil con todas las tablas de economicData vacías (H8 criterio 1 / spec 032 H1)', async () => {
       const user = await createActiveUser('exportar-vacio@example.com');
       const accessToken = await login(user.email);
 
@@ -166,6 +182,21 @@ describe('Exportar y eliminar cuenta (e2e) — spec 001 H8', () => {
       expect(res.body.economicData.stockValuations).toMatchObject([{ stockId: stock.id, pricePerShare: '7.00' }]);
       expect(res.body.economicData.stockDividends).toMatchObject([{ stockId: stock.id, netAmount: '10.00' }]);
     });
+    it('incluye las ventas de fondos, solo las propias (spec 050 H2)', async () => {
+      const owner = await createActiveUser('exportar-ventas-fondos@example.com');
+      const other = await createActiveUser('exportar-ventas-fondos-otro@example.com');
+      const [fund] = await db.insert(funds).values({ userId: owner.id, custodyBank: 'Banco', fund: 'Indexado' }).returning();
+      await db.insert(fundSales).values({ fundId: fund.id, shareCount: '3', salePrice: '12.5', date: '2026-05-01' });
+      const [otherFund] = await db.insert(funds).values({ userId: other.id, custodyBank: 'Banco', fund: 'Ajeno' }).returning();
+      await db.insert(fundSales).values({ fundId: otherFund.id, shareCount: '1', salePrice: '1', date: '2026-05-01' });
+
+      const res = await request(app.getHttpServer())
+        .get('/users/me/export')
+        .set('Authorization', `Bearer ${await login(owner.email)}`)
+        .expect(200);
+
+      expect(res.body.economicData.fundSales).toMatchObject([{ fundId: fund.id, shareCount: '3.00000000', date: '2026-05-01' }]);
+    });
   });
 
   describe('DELETE /users/me', () => {
@@ -240,6 +271,126 @@ describe('Exportar y eliminar cuenta (e2e) — spec 001 H8', () => {
         .get('/users/me')
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(401);
+    });
+
+    it('borra también todo lo de los recibos recurrentes de la spec 049 (H8, plan 049 §1)', async () => {
+      const user = await createActiveUser('eliminar-recibos@example.com');
+      const accessToken = await login(user.email);
+      const [cat] = await db.insert(categories).values({ userId: user.id, type: 'EXPENSE', name: 'Suministros' }).returning();
+      const [tpl] = await db
+        .insert(recurringTransactions)
+        .values({
+          userId: user.id, type: 'EXPENSE', categoryId: cat.id, concept: 'Luz', amount: '50.00', frequency: 'MONTHLY',
+          startDate: '2026-01-05', variableAmount: true, reminderEnabled: true,
+        })
+        .returning();
+      const [reconciled, dismissed] = await db
+        .insert(transactions)
+        .values([
+          { userId: user.id, type: 'EXPENSE', date: '2026-03-04', categoryId: cat.id, concept: 'IBERDROLA', amount: '61.30' },
+          { userId: user.id, type: 'EXPENSE', date: '2026-04-06', categoryId: cat.id, concept: 'Otra cosa', amount: '58.00' },
+        ])
+        .returning();
+      await db.insert(recurringOccurrenceResolutions).values({
+        recurringId: tpl.id, occurrenceDate: '2026-03-05', status: 'RECONCILED', transactionId: reconciled.id, reconciledAutomatically: true,
+      });
+      await db.insert(recurringReconciliationDismissals).values({ recurringId: tpl.id, occurrenceDate: '2026-04-05', transactionId: dismissed.id });
+      await db.insert(recurringRemindersSent).values({ recurringId: tpl.id, occurrenceDate: '2026-05-05' });
+
+      await request(app.getHttpServer())
+        .delete('/users/me')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ password: PASSWORD })
+        .expect(204);
+
+      expect(await db.select().from(recurringTransactions).where(eq(recurringTransactions.userId, user.id))).toHaveLength(0);
+      expect(await db.select().from(recurringOccurrenceResolutions).where(eq(recurringOccurrenceResolutions.recurringId, tpl.id))).toHaveLength(0);
+      expect(await db.select().from(recurringReconciliationDismissals).where(eq(recurringReconciliationDismissals.recurringId, tpl.id))).toHaveLength(0);
+      expect(await db.select().from(recurringRemindersSent).where(eq(recurringRemindersSent.recurringId, tpl.id))).toHaveLength(0);
+      expect(await db.select().from(transactions).where(eq(transactions.userId, user.id))).toHaveLength(0);
+    });
+
+    it('borra también tickets, documentos (incluidos los pendientes), enlaces y listas de la spec 048 (H1 criterio 7)', async () => {
+      const user = await createActiveUser('eliminar-tickets@example.com');
+      const other = await createActiveUser('otro-usuario-tickets@example.com');
+      const accessToken = await login(user.email);
+      const [cat] = await db.insert(categories).values({ userId: user.id, type: 'EXPENSE', name: 'Compra' }).returning();
+      const [movement] = await db
+        .insert(transactions)
+        .values({ userId: user.id, type: 'EXPENSE', date: '2026-10-01', categoryId: cat.id, concept: 'MERCADONA', amount: '12.50' })
+        .returning();
+      const [shop] = await db.insert(supermarkets).values({ userId: user.id, name: 'Mercadona' }).returning();
+      const [product] = await db.insert(products).values({ userId: user.id, name: 'Leche' }).returning();
+      const [linked, lineless] = await db
+        .insert(receipts)
+        .values([
+          { userId: user.id, supermarketId: shop.id, date: '2026-10-01', transactionId: movement.id },
+          { userId: user.id, supermarketId: shop.id, date: '2026-10-02', printedTotal: '30.00' },
+        ])
+        .returning();
+      await db.insert(receiptLines).values([
+        { receiptId: linked.id, productId: product.id, description: 'LECHE', quantity: '1', unit: 'ud', pricePerUnit: '1.000', amount: '1.00' },
+        { receiptId: linked.id, productId: null, description: 'BOLSA', quantity: '1', unit: 'ud', pricePerUnit: '0.150', amount: '0.15' },
+      ]);
+      const doc = { mimeType: 'image/jpeg', sizeBytes: 3, sha256: 'a'.repeat(64), originalFilename: 'ticket.jpg', content: Buffer.from([1, 2, 3]) };
+      await db.insert(receiptDocuments).values([
+        { ...doc, userId: user.id, receiptId: linked.id },
+        { ...doc, userId: user.id, receiptId: null }, // pendiente (vista previa sin confirmar)
+        { ...doc, userId: other.id, receiptId: null }, // de otra cuenta: no se toca
+      ]);
+      const [list] = await db.insert(shoppingLists).values({ userId: user.id, name: 'Semana' }).returning();
+      await db.insert(shoppingListItems).values({ shoppingListId: list.id, productId: product.id });
+
+      await request(app.getHttpServer())
+        .delete('/users/me')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ password: PASSWORD })
+        .expect(204);
+
+      expect(await db.select().from(receipts).where(eq(receipts.userId, user.id))).toHaveLength(0);
+      expect(await db.select().from(receiptLines).where(eq(receiptLines.receiptId, linked.id))).toHaveLength(0);
+      expect(await db.select().from(receiptDocuments).where(eq(receiptDocuments.userId, user.id))).toHaveLength(0);
+      expect(await db.select().from(supermarkets).where(eq(supermarkets.userId, user.id))).toHaveLength(0);
+      expect(await db.select().from(products).where(eq(products.userId, user.id))).toHaveLength(0);
+      expect(await db.select().from(shoppingLists).where(eq(shoppingLists.userId, user.id))).toHaveLength(0);
+      expect(await db.select().from(shoppingListItems).where(eq(shoppingListItems.shoppingListId, list.id))).toHaveLength(0);
+      expect(await db.select().from(transactions).where(eq(transactions.userId, user.id))).toHaveLength(0);
+      expect(await db.select().from(receipts).where(eq(receipts.id, lineless.id))).toHaveLength(0);
+      expect(await db.select().from(receiptDocuments).where(eq(receiptDocuments.userId, other.id))).toHaveLength(1);
+    });
+
+    it('borra también las ventas de fondos (spec 050 H2)', async () => {
+      const user = await createActiveUser('eliminar-ventas-fondos@example.com');
+      const accessToken = await login(user.email);
+      const [fund] = await db.insert(funds).values({ userId: user.id, custodyBank: 'Banco', fund: 'Indexado' }).returning();
+      await db.insert(fundSales).values({ fundId: fund.id, shareCount: '1', salePrice: '10', date: '2026-05-01' });
+
+      await request(app.getHttpServer()).delete('/users/me').set('Authorization', `Bearer ${accessToken}`).send({ password: PASSWORD }).expect(204);
+
+      expect(await db.select().from(fundSales).where(eq(fundSales.fundId, fund.id))).toHaveLength(0);
+    });
+
+    it('borra también etiquetas, enlaces y avisos de garantía de la spec 051, sin tocar los de otra cuenta', async () => {
+      const user = await createActiveUser('eliminar-gestor@example.com');
+      const other = await createActiveUser('otro-gestor@example.com');
+      const accessToken = await login(user.email);
+      const [shop] = await db.insert(supermarkets).values({ userId: user.id, name: 'Media Markt' }).returning();
+      const [receipt] = await db
+        .insert(receipts)
+        .values({ userId: user.id, supermarketId: shop.id, date: '2026-10-15', printedTotal: '549.00', note: 'Serie', warrantyUntil: '2026-11-01' })
+        .returning();
+      const [tag] = await db.insert(receiptTags).values({ userId: user.id, name: 'Garantía' }).returning();
+      await db.insert(receiptTagLinks).values({ receiptId: receipt.id, tagId: tag.id });
+      await db.insert(warrantyRemindersSent).values({ receiptId: receipt.id, warrantyUntil: '2026-11-01' });
+      await db.insert(receiptTags).values({ userId: other.id, name: 'Garantía' });
+
+      await request(app.getHttpServer()).delete('/users/me').set('Authorization', `Bearer ${accessToken}`).send({ password: PASSWORD }).expect(204);
+
+      expect(await db.select().from(receiptTags).where(eq(receiptTags.userId, user.id))).toHaveLength(0);
+      expect(await db.select().from(receiptTagLinks).where(eq(receiptTagLinks.tagId, tag.id))).toHaveLength(0);
+      expect(await db.select().from(warrantyRemindersSent).where(eq(warrantyRemindersSent.receiptId, receipt.id))).toHaveLength(0);
+      expect(await db.select().from(receipts).where(eq(receipts.id, receipt.id))).toHaveLength(0);
+      expect(await db.select().from(receiptTags).where(eq(receiptTags.userId, other.id))).toHaveLength(1);
     });
 
     it('en una cuenta sin contraseña (solo Google), exige y valida el email de confirmación en su lugar', async () => {

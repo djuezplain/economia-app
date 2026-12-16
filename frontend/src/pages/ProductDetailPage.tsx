@@ -17,8 +17,6 @@ function duplicateProductIdFrom(body: unknown): string | null {
   return null;
 }
 
-/** Sin un color fijo por supermercado en el resto de la app — se asigna por posición (orden alfabético, estable entre renders), cíclico si hay más supermercados que colores (paleta común de spec 045). */
-const CHART_LINE_COLORS = CHART_SERIES_COLORS;
 
 interface ProductStats {
   minPrice: number;
@@ -237,7 +235,7 @@ export function ProductDetailPage() {
                   Precio mínimo / medio / máximo: {stats.minPrice.toFixed(2)} € / {stats.avgPrice.toFixed(2)} € / {stats.maxPrice.toFixed(2)} €
                 </li>
                 <li>
-                  Supermercado más barato de media: {stats.cheapestSupermarket.name} ({stats.cheapestSupermarket.avgPrice.toFixed(2)} €)
+                  Comercio más barato de media: {stats.cheapestSupermarket.name} ({stats.cheapestSupermarket.avgPrice.toFixed(2)} €)
                 </li>
                 <li>
                   Gasto total: {stats.totalSpent.toFixed(2)} € en {stats.purchaseCount} compra{stats.purchaseCount === 1 ? '' : 's'}
@@ -263,7 +261,8 @@ export function ProductDetailPage() {
                         {...CHART_LINE_PROPS}
                         dataKey={name}
                         name={name}
-                        stroke={CHART_LINE_COLORS[index % CHART_LINE_COLORS.length]}
+                        // Sin color fijo por supermercado: por posición (orden alfabético, estable entre renders), cíclico.
+                        stroke={CHART_SERIES_COLORS[index % CHART_SERIES_COLORS.length]}
                         connectNulls
                       />
                     ))}
@@ -273,7 +272,7 @@ export function ProductDetailPage() {
             </>
           )}
 
-          <h2>{showHistory ? 'Historial de precios' : 'Precio por supermercado'}</h2>
+          <h2>{showHistory ? 'Historial de precios' : 'Precio por comercio'}</h2>
           {prices && prices.length > 0 && (
             <button type="button" className="btn btn-secondary" onClick={() => setShowHistory((current) => !current)}>
               {showHistory ? 'Ver solo el precio más reciente' : 'Historial'}
@@ -282,10 +281,10 @@ export function ProductDetailPage() {
           {prices && prices.length === 0 && <p>Todavía no tienes ningún ticket con este producto.</p>}
           {visiblePrices && visiblePrices.length > 0 && (
             <table className="table">
-              <caption>{showHistory ? 'Historial de precios' : 'Precio más reciente por supermercado'}</caption>
+              <caption>{showHistory ? 'Historial de precios' : 'Precio más reciente por comercio'}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Supermercado</th>
+                  <th scope="col">Comercio</th>
                   <th scope="col">Fecha</th>
                   <th scope="col">Precio/unidad</th>
                   <th scope="col">Unidad</th>

@@ -30,7 +30,7 @@ import type { Transaction } from '../api/transactions';
 import { listVehicleValuations } from '../api/vehicle-valuations';
 import { listVehicles } from '../api/vehicles';
 import { ApiError } from '../api/client';
-import { CHART_AXIS_PROPS, CHART_CATEGORY_AXIS_PROPS, CHART_GRID_PROPS, CHART_HBAR_RADIUS } from '../components/chart-theme';
+import { CHART_AXIS_PROPS, CHART_GRID_PROPS } from '../components/chart-theme';
 import { formatCurrency } from './home-shared';
 import { categoryName, todayIso } from './movements-shared';
 import { buildCashFlow, buildWealthSummary, CATEGORY_LABELS } from './report.calculations';
@@ -219,7 +219,7 @@ function PositionTables({ category, positions }: { category: CategoryKey; positi
 }
 
 /**
- * Spec 047. Informe de la situación actual y todo el histórico, para entregar a
+ * Spec 052. Informe de la situación actual y todo el histórico, para entregar a
  * un asesor financiero. Se exporta a PDF con el diálogo de impresión.
  */
 export function ReportPage() {
@@ -344,8 +344,8 @@ export function ReportPage() {
                     data={view.wealth.categories.map((c) => ({ ...c, amount: parseFloat(c.value) }))}
                   >
                     <XAxis type="number" tickFormatter={compact} {...CHART_AXIS_PROPS} />
-                    <YAxis type="category" dataKey="label" width={140} {...CHART_CATEGORY_AXIS_PROPS} />
-                    <Bar dataKey="amount" radius={CHART_HBAR_RADIUS} isAnimationActive={false}>
+                    <YAxis type="category" dataKey="label" width={140} {...CHART_AXIS_PROPS} tick={{ ...CHART_AXIS_PROPS.tick, fill: 'var(--text)' }} />
+                    <Bar dataKey="amount" radius={[0, 4, 4, 0]} isAnimationActive={false}>
                       {view.wealth.categories.map((c) => (
                         <Cell key={c.key} fill={CATEGORY_COLORS[c.key]} />
                       ))}

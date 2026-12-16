@@ -24,52 +24,30 @@
   --code-bg: #0f0f12;
   --accent: #f97316;
   --accent-2: #a855f7;
-  --social-bg: rgba(19, 19, 22, 0.5);
   --fab-bg: var(--accent);
   --fab-fg: #0b0b0d;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
 
   --neutral-100: #1f1f23;
   --neutral-200: #2a2a30;
   --neutral-300: #3a3a41;
   --neutral-400: #52525b;
-  --neutral-500: #71717a;
-  --neutral-600: #a1a1aa;
   --neutral-700: #d4d4d8;
-  --neutral-800: #e4e4e7;
-  --neutral-900: #f4f4f5;
 
   /* Rampa naranja (Tailwind orange), invertida. */
   --accent-100: #2a160a;
-  --accent-200: #431f0b;
-  --accent-300: #7c2d12;
   --accent-400: #c2410c;
-  --accent-500: #ea580c;
   --accent-600: #fb923c;
   --accent-700: #fdba74;
   --accent-800: #fed7aa;
-  --accent-900: #ffedd5;
-  --accent-bg: var(--accent-100);
-  --accent-border: var(--accent-400);
 
   /* Rampa morada (antes rosa), invertida. */
-  --accent-2-100: #1f1030;
-  --accent-2-200: #3b0764;
-  --accent-2-300: #6b21a8;
-  --accent-2-400: #9333ea;
   --accent-2-500: #a855f7;
-  --accent-2-600: #c084fc;
   --accent-2-700: #d8b4fe;
-  --accent-2-800: #e9d5ff;
-  --accent-2-900: #f3e8ff;
 
   /* Spec 007 (mejoras visuales): rampa de progreso de objetivos/presupuestos
      — mismo papel, tonos de la captura. */
   --status-green: #22c55e;
-  --status-amber: #eab308;
-  --status-orange: #f97316;
   --status-red: #ef4444;
 
   /* Spec 028 (composición/rentabilidad de patrimonio): colores fijos por
@@ -1114,12 +1092,6 @@ a.card-title:hover {
   font-size: 12px;
   color: var(--text-muted);
 }
-/* Spec 045: la captura separa las tarjetas por borde, no por sombra — las
-   clases de elevación se mantienen (las usan muchas pantallas) sin efecto. */
-.elev-sm,
-.elev-md {
-  box-shadow: none;
-}
 
 /* — etiquetas — */
 .tag {
@@ -1325,6 +1297,7 @@ a.card-title:hover {
 
 /* Últimos movimientos: una única tarjeta con filas separadas por línea
    tenue (como las listas de la captura), en vez de filas sueltas. */
+#home-upcoming-bills,
 #home-recent-list {
   list-style: none;
   margin: var(--space-3) 0;
@@ -1334,6 +1307,7 @@ a.card-title:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
+#home-upcoming-bills li,
 #home-recent-list li {
   display: flex;
   align-items: center;
@@ -1341,12 +1315,15 @@ a.card-title:hover {
   padding: 12px var(--space-4);
   border-bottom: 1px solid var(--chart-grid);
 }
+#home-upcoming-bills li:last-child,
 #home-recent-list li:last-child {
   border-bottom: none;
 }
+#home-upcoming-bills small,
 #home-recent-list small {
   color: var(--text-muted);
 }
+#home-upcoming-bills li > span:last-child,
 #home-recent-list li > span:last-child {
   margin-inline-start: auto;
   font-weight: 600;
@@ -1741,11 +1718,12 @@ code {
     font-size: 9px;
   }
   .cal-totals .card-amount {
-    font-size: 15px;
+    font-size: 14px;
+    white-space: nowrap;
   }
 }
 
-/* — informe para asesor (spec 047) — */
+/* — informe para asesor (spec 052) — */
 .report-meta,
 .report-hint {
   color: var(--text-muted);
@@ -1839,4 +1817,375 @@ main table.report-table td {
   main table.report-table td:nth-child(2) {
     white-space: normal;
   }
+}
+
+/* — movimientos recurrentes (spec 047) — */
+.cal-chip-planned {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.8;
+}
+.cal-item-planned {
+  border-style: dashed;
+  border-left-style: solid;
+}
+.occurrence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.occurrence-actions label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.occurrence-actions .input {
+  width: 110px;
+}
+#calendar-day-list,
+#calendar-day-planned,
+#recurring-pending,
+#recurring-list {
+  list-style: none;
+  margin: var(--space-3) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cal-item-planned > .card-row {
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+/* — importe estimado de recibos variables (spec 049 H2) — */
+.amount-estimated {
+  opacity: 0.75;
+  font-style: italic;
+}
+
+/* — conciliación de recibos (spec 049 H3) — */
+.reconcile-list,
+.reconcile-candidates {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.reconcile-candidates > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.occurrence-link {
+  margin-top: var(--space-2);
+}
+.details-heading {
+  display: inline;
+  font-size: inherit;
+}
+details > summary {
+  cursor: pointer;
+}
+/* Las filas de candidatos van dentro de una tarjeta: sin el borde ni el
+   relleno de `main ul li`, pensados para listas de texto. */
+.reconcile-candidates > li {
+  padding: 0;
+  border-bottom: none;
+}
+/* Cabecera de una tarjeta de conciliación: misma disposición que la de
+   una ocurrencia prevista (`.cal-item-planned > .card-row`). */
+.reconcile-list > .card > .card-row {
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.reconcile-list .card-amount {
+  font-size: 17px;
+}
+
+/* — documento original de un ticket (spec 048 H1) — */
+.receipt-document-image {
+  display: block;
+  max-width: min(100%, 480px);
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+}
+.receipt-movement-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* Spec 051 H1: etiquetas de tickets. Paleta fija (plan.md §0 decisión 5),
+   con el mismo tratamiento que `.tag-accent`: fondo y borde translúcidos
+   del color y texto claro, legible sobre el tema oscuro. */
+.receipt-tag {
+  --tag-color: var(--neutral-400);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tag-color) 40%, transparent);
+  background: color-mix(in srgb, var(--tag-color) 16%, transparent);
+  color: color-mix(in srgb, var(--tag-color) 35%, var(--text-h));
+  white-space: nowrap;
+}
+.receipt-tag[data-color='gray'] { --tag-color: #a1a1aa; }
+.receipt-tag[data-color='red'] { --tag-color: #ef4444; }
+.receipt-tag[data-color='orange'] { --tag-color: #f97316; }
+.receipt-tag[data-color='yellow'] { --tag-color: #eab308; }
+.receipt-tag[data-color='green'] { --tag-color: #22c55e; }
+.receipt-tag[data-color='teal'] { --tag-color: #14b8a6; }
+.receipt-tag[data-color='blue'] { --tag-color: #3b82f6; }
+.receipt-tag[data-color='purple'] { --tag-color: #a855f7; }
+.receipt-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.receipt-tag-remove {
+  background: none;
+  border: 0;
+  padding: 0 0 0 2px;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tag-picker-input {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tag-picker-input .input {
+  flex: 1;
+  min-width: 0;
+}
+.tag-picker-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.tag-suggestion {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.tag-create-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.tag-manager-list {
+  list-style: none;
+  padding: 0;
+}
+.tag-manager-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tag-manager-actions .input {
+  width: auto;
+}
+.tag-rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Spec 051 H4 y H5: nota y garantía de un ticket. */
+.receipt-note {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+.warranty-status {
+  white-space: nowrap;
+}
+.warranty-expiring {
+  color: var(--accent-700);
+}
+.warranty-expired {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.warranty-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* Spec 051 H3: texto reconocido del documento. */
+.receipt-document-text {
+  margin-top: 12px;
+}
+.receipt-document-text summary {
+  cursor: pointer;
+  color: var(--text-h);
+}
+.receipt-document-text pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* Spec 051 H2: buscador y filtro de etiquetas del historial. */
+.receipt-search {
+  margin: 12px 0 4px;
+}
+.receipt-search .input {
+  width: 100%;
+  font-size: 16px;
+}
+.receipt-tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.tag-filter-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.tag-filter-button[aria-pressed='true'] {
+  opacity: 1;
+}
+.tag-filter-button[aria-pressed='true'] .receipt-tag {
+  outline: 2px solid color-mix(in srgb, var(--tag-color) 70%, transparent);
+  outline-offset: 1px;
+}
+.receipt-match {
+  margin-top: 4px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+/* Spec 051 H6: galería de tickets. 2 columnas en el móvil, más en escritorio. */
+.receipts-view-toggle {
+  margin: 8px 0 12px;
+}
+.receipt-gallery {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .receipt-gallery {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
+.receipt-gallery-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.receipt-gallery-item > .receipt-tag-list {
+  padding: 0 10px 10px;
+  margin: 0;
+}
+.receipt-gallery-card {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+.receipt-gallery-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.receipt-thumb {
+  aspect-ratio: 3 / 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.receipt-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.receipt-thumb-icon {
+  font-size: 40px;
+  opacity: 0.6;
+}
+.receipt-thumb-loading {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--surface-2), var(--neutral-200), var(--surface-2));
+}
+.receipt-gallery-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.receipt-gallery-title {
+  color: var(--text-h);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Spec 051 (revisión visual): el `padding` general de los `li` dejaba una
+   franja encima de cada miniatura; y en el móvil el formulario de crear
+   etiqueta ocupa todo el ancho. */
+.receipt-gallery-item {
+  padding: 0;
+}
+.tag-create-form {
+  flex-direction: row;
+}
+.tag-create-form .field {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.tag-create-form .field .input {
+  width: 100%;
 }
