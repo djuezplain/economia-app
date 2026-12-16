@@ -125,6 +125,20 @@ describe('ReportPage', () => {
     for (const route of ['/stocks', '/stock-purchases', '/stock-valuations']) delete RESPONSES[route];
   });
 
+  it('quita del resumen las cuentas y el efectivo al desmarcarlos', async () => {
+    mockApi();
+    renderPage();
+
+    const check = await screen.findByRole('checkbox', { name: 'Incluir Cuentas bancarias y efectivo en el PDF' });
+    expect(screen.getByRole('table', { name: 'Reparto por categoría' })).toBeInTheDocument();
+
+    await userEvent.click(check);
+
+    expect(screen.queryByRole('table', { name: 'Reparto por categoría' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Liquidez \(cuentas/)).not.toBeInTheDocument();
+    expect(check.closest('section')).toHaveClass('no-print');
+  });
+
   it('si falla una carga muestra el error y no deja exportar', async () => {
     mockApi('/stocks');
     renderPage();

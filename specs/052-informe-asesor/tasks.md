@@ -12,3 +12,4 @@
 - **T8** — Flujo de caja reducido a la media mensual + tests.
 - **T9** — Las categorías desmarcadas salen del resumen de Patrimonio y sus gráficos + test.
 - **T10** — Gráfico y comparativa mes/año del flujo de caja; fuera la evolución del patrimonio + tests.
+- **T11** — Casilla para cuentas bancarias y efectivo + test.

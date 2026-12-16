@@ -13,7 +13,7 @@ Generar un informe con la situación económica actual, contando desde el primer
 - **H5 — Exportar a PDF.** Botón "Exportar a PDF" que abre el diálogo de impresión ("Guardar como PDF"). El PDF sale en A4, con fondo claro, sin menú ni botones, sin tarjetas ni filas de tabla partidas entre páginas y sin columnas cortadas.
 
 - **H6 — Fecha de adquisición.** Acciones, fondos y planes de pensiones muestran cuándo se adquirieron (primera compra o aportación). Se puede editar desde el propio informe; vacía, vuelve a la primera compra o aportación. No cambia cálculos ni gráficos.
-- **H7 — Elegir secciones.** Patrimonio, Flujo de caja y cada categoría de inversión tienen una casilla "Incluir en el PDF", marcada por defecto. Desmarcar una categoría de inversión la quita también del resumen de Patrimonio (total, liquidez, reparto, gráficos y avisos), que se recalcula sin ella. La elección no se guarda.
+- **H7 — Elegir secciones.** Patrimonio, Flujo de caja y cada categoría de inversión tienen una casilla "Incluir en el PDF", marcada por defecto. Cuentas bancarias y efectivo comparten otra casilla. Desmarcar una categoría de inversión o las cuentas y el efectivo las quita también del resumen de Patrimonio (total, liquidez, reparto, gráficos y avisos), que se recalcula sin ella. La elección no se guarda.
 
 ## Criterios
 - Las cifras de hoy coinciden con las de "Resumen Patrimonio".
