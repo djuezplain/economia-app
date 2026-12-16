@@ -310,6 +310,7 @@ export function ReportPage() {
       }),
   });
 
+  const [onlyLiquidTotal, setOnlyLiquidTotal] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   async function saveDate(category: DatedCategory, id: string, date: string | null) {
@@ -472,8 +473,22 @@ export function ReportPage() {
             )}
             {view.wealth.accounts.length + view.wealth.cash.length > 0 && (
               <ReportSection title="Cuentas bancarias y efectivo" level="h3" {...sectionProps('report-liquidity')}>
-                <LiquidityTable caption="Cuentas bancarias" detailHead="Número" rows={view.wealth.accounts} />
-                <LiquidityTable caption="Efectivo" detailHead="Detalle" rows={view.wealth.cash} />
+                <p className="no-print">
+                  <label>
+                    <input type="checkbox" checked={onlyLiquidTotal} onChange={(e) => setOnlyLiquidTotal(e.target.checked)} />{' '}
+                    Solo el total, sin el detalle
+                  </label>
+                </p>
+                {onlyLiquidTotal ? (
+                  <p>
+                    Total cuentas bancarias y efectivo: <strong>{money(view.wealth.liquid)}</strong>
+                  </p>
+                ) : (
+                  <>
+                    <LiquidityTable caption="Cuentas bancarias" detailHead="Número" rows={view.wealth.accounts} />
+                    <LiquidityTable caption="Efectivo" detailHead="Detalle" rows={view.wealth.cash} />
+                  </>
+                )}
               </ReportSection>
             )}
           </ReportSection>
