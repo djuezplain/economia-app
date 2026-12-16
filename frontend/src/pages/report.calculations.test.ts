@@ -106,7 +106,10 @@ describe('buildCashFlow', () => {
       '2026-02-10',
     )!;
 
-    expect(flow).toEqual({
+    expect(flow.byMonth).toHaveLength(16);
+    expect(flow.byMonth[0]).toEqual({ month: '2024-11', income: 1000, expense: 400, savings: 600 });
+    expect(flow.byMonth[1]).toEqual({ month: '2024-12', income: 0, expense: 0, savings: 0 });
+    expect(flow).toMatchObject({
       firstDate: '2024-11-10', months: 16, income: '62.50', expense: '31.25', savings: '31.25', savingsPercent: 50,
     });
   });

@@ -252,6 +252,16 @@ export interface CashFlowSummary {
   expense: string;
   savings: string;
   savingsPercent: number | null;
+  /** Todos los meses del primer movimiento al actual, los vacíos a cero. */
+  byMonth: MonthFlow[];
+}
+
+export interface MonthFlow {
+  /** 'YYYY-MM'. */
+  month: string;
+  income: number;
+  expense: number;
+  savings: number;
 }
 
 const monthIndex = (date: string) => parseInt(date.slice(0, 4), 10) * 12 + parseInt(date.slice(5, 7), 10) - 1;
@@ -263,7 +273,9 @@ export function buildCashFlow(transactions: Transaction[], today: string): CashF
 
   const firstDate = past.reduce((min, t) => (t.date < min ? t.date : min), past[0].date);
   const months = monthIndex(today) - monthIndex(firstDate) + 1;
-  const total = (type: Transaction['type']) => sum(past.filter((t) => t.type === type).map((t) => t.amount));
+  const totalOf = (items: Transaction[], type: Transaction['type']) =>
+    sum(items.filter((t) => t.type === type).map((t) => t.amount));
+  const total = (type: Transaction['type']) => totalOf(past, type);
   const income = total('INCOME');
   const expense = total('EXPENSE');
   const savings = income.minus(expense);
@@ -275,5 +287,17 @@ export function buildCashFlow(transactions: Transaction[], today: string): CashF
     expense: expense.div(months).toFixed(2),
     savings: savings.div(months).toFixed(2),
     savingsPercent: percentOf(savings, income),
+    byMonth: Array.from({ length: months }, (_, i) => {
+      const index = monthIndex(firstDate) + i;
+      const month = `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+      const items = past.filter((t) => t.date.startsWith(month));
+      const [monthIncome, monthExpense] = [totalOf(items, 'INCOME'), totalOf(items, 'EXPENSE')];
+      return {
+        month,
+        income: monthIncome.toNumber(),
+        expense: monthExpense.toNumber(),
+        savings: monthIncome.minus(monthExpense).toNumber(),
+      };
+    }),
   };
 }

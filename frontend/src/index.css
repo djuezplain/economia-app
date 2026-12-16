@@ -1773,9 +1773,13 @@ main table.report-table td {
 /* Recharts fija ancho y alto en línea; el SVG tiene `viewBox`, así que escala
    con el contenedor (pantalla estrecha y papel). */
 .report-chart .recharts-wrapper,
-.report-chart svg.recharts-surface {
+.report-chart .recharts-wrapper > svg.recharts-surface {
   width: 100% !important;
   height: auto !important;
+}
+
+.report-chart li.recharts-legend-item {
+  border: 0;
 }
 
 /* PDF: papel claro solo cuando se imprime el informe. */
@@ -1820,7 +1824,8 @@ main table.report-table td {
   .report-page tr,
   .report-page .card,
   .report-chart,
-  .report-figure {
+  .report-figure,
+  table.report-table {
     break-inside: avoid;
   }
   main table.report-table {

@@ -11,3 +11,4 @@
 - **T7** — Columna, API y edición de la fecha de adquisición; ocultar posiciones cerradas + tests.
 - **T8** — Flujo de caja reducido a la media mensual + tests.
 - **T9** — Las categorías desmarcadas salen del resumen de Patrimonio y sus gráficos + test.
+- **T10** — Gráfico y comparativa mes/año del flujo de caja; fuera la evolución del patrimonio + tests.

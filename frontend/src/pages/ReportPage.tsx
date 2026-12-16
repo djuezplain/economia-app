@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, XAxis, YAxis } from 'recharts';
 import { useAuth } from '../auth/auth-context';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { listBankAccountBalances } from '../api/bank-account-balances';
@@ -29,12 +29,12 @@ import type { Transaction } from '../api/transactions';
 import { listVehicleValuations } from '../api/vehicle-valuations';
 import { listVehicles } from '../api/vehicles';
 import { ApiError } from '../api/client';
-import { CHART_AXIS_PROPS, CHART_GRID_PROPS } from '../components/chart-theme';
+import { CHART_AXIS_PROPS, CHART_GRID_PROPS, CHART_LEGEND_PROPS, CHART_LINE_PROPS } from '../components/chart-theme';
 import { formatCurrency } from './home-shared';
 import { todayIso } from './movements-shared';
 import { buildCashFlow, buildWealthSummary, CATEGORY_LABELS } from './report.calculations';
-import type { CategoryKey, LiquidityRow, Position, ReportData } from './report.calculations';
-import { earliestDataDate, wealthEvolutionSeries } from './wealth-evolution.calculations';
+import type { CategoryKey, LiquidityRow, MonthFlow, Position, ReportData } from './report.calculations';
+import { earliestDataDate } from './wealth-evolution.calculations';
 
 const PAGE_SIZE = 200; // máximo que acepta `GET /transactions`
 const CHART_WIDTH = 680;
@@ -123,6 +123,38 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
         </tbody>
       </table>
     </div>
+  );
+}
+
+const MONTHS = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+const FLOW_SERIES = [
+  { key: 'income', label: 'Ingresos', color: 'var(--chart-2)' },
+  { key: 'expense', label: 'Gastos', color: 'var(--chart-5)' },
+  { key: 'savings', label: 'Ahorro', color: 'var(--chart-4)' },
+] as const;
+
+/** Un mes por fila y un año por columna; «—» fuera del periodo con datos. */
+function MonthByYearTable({ caption, months, field }: { caption: string; months: MonthFlow[]; field: keyof Omit<MonthFlow, 'month'> }) {
+  const byMonth = new Map(months.map((m) => [m.month, m[field]]));
+  const years = [...new Set(months.map((m) => m.month.slice(0, 4)))];
+  return (
+    <Table
+      caption={caption}
+      head={['Mes', ...years]}
+      rows={MONTHS.map((name, i) => ({
+        key: name,
+        cells: [
+          name,
+          ...years.map((year) => {
+            const value = byMonth.get(`${year}-${String(i + 1).padStart(2, '0')}`);
+            return value === undefined ? '—' : money(value.toFixed(2));
+          }),
+        ],
+      }))}
+    />
   );
 }
 
@@ -338,9 +370,8 @@ export function ReportPage() {
     const summary = buildWealthSummary(included);
     const flow = buildCashFlow(transactions, today);
     const earliestWealth = earliestDataDate(data);
-    const evolution = earliestWealth ? wealthEvolutionSeries(included, earliestWealth, today) : [];
     const firstDate = [earliestWealth, flow?.firstDate].filter((d): d is string => Boolean(d)).sort()[0] ?? null;
-    return { wealth, summary, flow, evolution, firstDate };
+    return { wealth, summary, flow, firstDate };
   }, [report, today, excluded]);
 
   if (isAuthLoading) {
@@ -429,27 +460,6 @@ export function ReportPage() {
                 </div>
               </>
             )}
-            {view.evolution.length > 1 && (
-              <figure className="report-figure">
-                <figcaption>
-                  Evolución del patrimonio total: de {money(view.evolution[0].total.toFixed(2))} a{' '}
-                  {money(view.evolution[view.evolution.length - 1].total.toFixed(2))}
-                </figcaption>
-                <div className="report-chart" aria-hidden="true">
-                  <AreaChart width={CHART_WIDTH} height={240} data={view.evolution}>
-                    <CartesianGrid {...CHART_GRID_PROPS} />
-                    <XAxis
-                      dataKey="weekEnding"
-                      minTickGap={50}
-                      tickFormatter={(d: string) => `${d.slice(5, 7)}/${d.slice(2, 4)}`}
-                      {...CHART_AXIS_PROPS}
-                    />
-                    <YAxis width={60} tickFormatter={compact} {...CHART_AXIS_PROPS} />
-                    <Area dataKey="total" stroke="var(--accent)" fill="var(--accent)" fillOpacity={0.15} isAnimationActive={false} />
-                  </AreaChart>
-                </div>
-              </figure>
-            )}
             <LiquidityTable caption="Cuentas bancarias" detailHead="Número" rows={view.wealth.accounts} />
             <LiquidityTable caption="Efectivo" detailHead="Detalle" rows={view.wealth.cash} />
           </ReportSection>
@@ -469,6 +479,29 @@ export function ReportPage() {
                     { key: 'pct', cells: ['% de ahorro', percent(view.flow.savingsPercent)] },
                   ]}
                 />
+                <figure className="report-figure">
+                  <figcaption>Evolución mensual del flujo de caja (el mes actual está en curso)</figcaption>
+                  <div className="report-chart" aria-hidden="true">
+                    <ComposedChart width={CHART_WIDTH} height={260} data={view.flow.byMonth}>
+                      <CartesianGrid {...CHART_GRID_PROPS} />
+                      <XAxis
+                        dataKey="month"
+                        minTickGap={20}
+                        tickFormatter={(m: string) => `${m.slice(5, 7)}/${m.slice(2, 4)}`}
+                        {...CHART_AXIS_PROPS}
+                      />
+                      <YAxis width={60} tickFormatter={compact} {...CHART_AXIS_PROPS} />
+                      <Legend {...CHART_LEGEND_PROPS} />
+                      {FLOW_SERIES.slice(0, 2).map((f) => (
+                        <Bar key={f.key} dataKey={f.key} name={f.label} fill={f.color} isAnimationActive={false} />
+                      ))}
+                      <Line {...CHART_LINE_PROPS} dataKey="savings" name="Ahorro" stroke="var(--chart-4)" isAnimationActive={false} />
+                    </ComposedChart>
+                  </div>
+                </figure>
+                {FLOW_SERIES.map((f) => (
+                  <MonthByYearTable key={f.key} caption={`${f.label} por mes y año`} months={view.flow!.byMonth} field={f.key} />
+                ))}
               </>
             )}
           </ReportSection>

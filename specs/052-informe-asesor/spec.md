@@ -7,8 +7,8 @@ Generar un informe con la situación económica actual, contando desde el primer
 
 ## Historias
 - **H1 — Página de informe.** Sección nueva "Informe asesor" en el menú lateral (`/informe`). Se genera a fecha de hoy, sin selector de periodo. La cabecera muestra la fecha de generación, la fecha del primer dato y el titular.
-- **H2 — Patrimonio.** Total actual, reparto por categoría (importe y % sobre el total), porcentaje líquido y evolución del total desde el primer dato.
-- **H3 — Flujo de caja.** Una sola tabla con la media mensual desde el primer movimiento: ingresos, gastos, ahorro y % de ahorro.
+- **H2 — Patrimonio.** Total actual, reparto por categoría (importe y % sobre el total), porcentaje líquido.
+- **H3 — Flujo de caja.** Media mensual desde el primer movimiento (ingresos, gastos, ahorro y % de ahorro); gráfico de evolución mensual de ingresos, gastos y ahorro; y tres tablas que comparan cada mes entre años (ingresos, gastos y ahorro).
 - **H4 — Detalle de inversiones.** Acciones, fondos, cripto, planes de pensiones y vehículos, posición a posición: invertido, valor actual, plusvalía latente (importe y %), fecha de la última valoración. En acciones y fondos, además: dividendos cobrados y plusvalía realizada por ventas. Las posiciones cerradas (todo vendido) no salen en el informe.
 - **H5 — Exportar a PDF.** Botón "Exportar a PDF" que abre el diálogo de impresión ("Guardar como PDF"). El PDF sale en A4, con fondo claro, sin menú ni botones, sin tarjetas ni filas de tabla partidas entre páginas y sin columnas cortadas.
 
