@@ -33,6 +33,16 @@ describe('fecha de adquisición', () => {
     expect(stock.acquiredDate).toBe('2024-03-02');
     expect(plan.acquiredDate).toBe('2023-05-05');
   });
+
+  it('la indicada a mano manda sobre la primera compra', () => {
+    const [stock] = buildWealthSummary(
+      data({
+        stocks: [{ id: 'a', stock: 'A', custodyBank: 'B', acquisitionDate: '2019-01-15' }],
+        stockPurchases: [buy('1', 'a', '1', '5', '2024-03-02')],
+      }),
+    ).positions;
+    expect(stock.acquiredDate).toBe('2019-01-15');
+  });
 });
 
 describe('maskAccountNumber', () => {
@@ -43,7 +53,7 @@ describe('maskAccountNumber', () => {
 });
 
 describe('buildWealthSummary', () => {
-  it('calcula posición con venta parcial, posición cerrada y posición sin valoración', () => {
+  it('calcula venta parcial y posición sin valoración, y omite la posición cerrada', () => {
     const summary = buildWealthSummary(
       data({
         stocks: [
@@ -63,11 +73,11 @@ describe('buildWealthSummary', () => {
       }),
     );
 
-    const [partial, closed, unvalued] = summary.positions;
+    expect(summary.positions).toHaveLength(2);
+    const [partial, unvalued] = summary.positions;
     expect(partial).toMatchObject({
-      invested: '30.00', current: '60.00', gain: '30.00', gainPercent: 100, dividends: '3.50', realized: '12.00', closed: false,
+      invested: '30.00', current: '60.00', gain: '30.00', gainPercent: 100, dividends: '3.50', realized: '12.00',
     });
-    expect(closed).toMatchObject({ closed: true, current: '0.00', gain: null, realized: '10.00' });
     expect(unvalued).toMatchObject({ current: null, gain: null });
     expect(summary.total).toBe('100.00');
     expect(summary.liquidPercent).toBe(40);

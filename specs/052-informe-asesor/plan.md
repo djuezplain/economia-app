@@ -5,6 +5,9 @@
 ## Datos
 Los mismos `list*` de patrimonio que usa `WealthPage`, `listCategories` y `GET /transactions` paginado (`limit` 200) sin filtro de fecha, como hace el calendario.
 
+## Fecha de adquisición editable
+Columna `acquisition_date` (nullable) en `stocks`, `funds` y `pension_plans`, editable con `PATCH` en cada recurso. La copia de seguridad la incluye sin cambios porque vuelca las filas completas.
+
 ## Código
 - `pages/report.calculations.ts` — funciones puras con `Decimal`: resumen de patrimonio, filas de posiciones (FIFO con `stock-shared`/`fund-shared`), flujo de caja por año, mes y categoría, enmascarado de cuentas.
 - `pages/ReportPage.tsx` — carga, estados y maquetación; gráficos Recharts (evolución y reparto) con tablas equivalentes.

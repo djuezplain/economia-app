@@ -1731,6 +1731,13 @@ code {
 .report-warning {
   color: var(--status-amber);
 }
+.report-date {
+  width: auto;
+  padding: 2px 6px;
+}
+.print-only {
+  display: none;
+}
 .report-section-head {
   display: flex;
   flex-wrap: wrap;
@@ -1801,6 +1808,9 @@ main table.report-table td {
   }
   .report-scroll {
     overflow: visible;
+  }
+  .print-only {
+    display: inline;
   }
   .report-page h2,
   .report-page h3,

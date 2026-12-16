@@ -73,6 +73,8 @@ export const stocks = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     custodyBank: varchar('custody_bank', { length: 100 }).notNull(),
     stock: varchar('stock', { length: 150 }).notNull(),
+    // Spec 052 H6: fecha de adquisición indicada a mano; `null` = la de la primera compra.
+    acquisitionDate: date('acquisition_date'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -205,6 +207,8 @@ export const funds = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     custodyBank: varchar('custody_bank', { length: 100 }).notNull(),
     fund: varchar('fund', { length: 150 }).notNull(),
+    // Spec 052 H6: fecha de adquisición indicada a mano; `null` = la de la primera compra.
+    acquisitionDate: date('acquisition_date'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -450,6 +454,8 @@ export const pensionPlans = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     managingEntity: varchar('managing_entity', { length: 100 }).notNull(),
     plan: varchar('plan', { length: 150 }).notNull(),
+    // Spec 052 H6: fecha de adquisición indicada a mano; `null` = la de la primera compra.
+    acquisitionDate: date('acquisition_date'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

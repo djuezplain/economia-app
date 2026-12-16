@@ -42,6 +42,7 @@ export class StocksService {
       .set({
         ...(dto.custodyBank !== undefined && { custodyBank: dto.custodyBank }),
         ...(dto.stock !== undefined && { stock: dto.stock }),
+        ...(dto.acquisitionDate !== undefined && { acquisitionDate: dto.acquisitionDate }),
         updatedAt: new Date(),
       })
       .where(eq(stocks.id, id))

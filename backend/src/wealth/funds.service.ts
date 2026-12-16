@@ -42,6 +42,7 @@ export class FundsService {
       .set({
         ...(dto.custodyBank !== undefined && { custodyBank: dto.custodyBank }),
         ...(dto.fund !== undefined && { fund: dto.fund }),
+        ...(dto.acquisitionDate !== undefined && { acquisitionDate: dto.acquisitionDate }),
         updatedAt: new Date(),
       })
       .where(eq(funds.id, id))

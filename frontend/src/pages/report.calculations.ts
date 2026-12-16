@@ -23,7 +23,7 @@ export interface Position {
   category: CategoryKey;
   name: string;
   detail: string;
-  /** Primera compra o aportación; solo acciones, fondos y planes de pensiones. */
+  /** La indicada a mano o, si no, la primera compra o aportación; solo acciones, fondos y planes de pensiones. */
   acquiredDate: string | null;
   invested: string;
   /** `null` = sin valoración todavía (no cuenta en el total). */
@@ -34,7 +34,6 @@ export interface Position {
   /** Solo acciones y fondos. */
   dividends: string | null;
   realized: string | null;
-  closed: boolean;
 }
 
 export interface LiquidityRow {
@@ -83,11 +82,10 @@ function position(
   base: Pick<Position, 'id' | 'category' | 'name' | 'detail'>,
   invested: Decimal,
   latest: { value: Decimal; date: string } | null,
-  extra: Partial<Pick<Position, 'acquiredDate' | 'dividends' | 'realized' | 'closed'>> = {},
+  extra: Partial<Pick<Position, 'acquiredDate' | 'dividends' | 'realized'>> = {},
 ): Position {
-  const closed = extra.closed ?? false;
-  const current = closed ? new Decimal(0) : (latest?.value ?? null);
-  const gain = current && !closed ? current.minus(invested) : null;
+  const current = latest?.value ?? null;
+  const gain = current ? current.minus(invested) : null;
   return {
     ...base,
     acquiredDate: extra.acquiredDate ?? null,
@@ -95,10 +93,9 @@ function position(
     current: current?.toFixed(2) ?? null,
     gain: gain?.toFixed(2) ?? null,
     gainPercent: gain ? percentOf(gain, invested) : null,
-    valuationDate: closed ? null : (latest?.date ?? null),
+    valuationDate: latest?.date ?? null,
     dividends: extra.dividends ?? null,
     realized: extra.realized ?? null,
-    closed,
   };
 }
 
@@ -106,27 +103,30 @@ const earliestDate = (items: Array<{ date: string }>): string | null => items.ma
 
 type Lot = { id: string; date: string; shareCount: string; createdAt: string };
 
-/** Acciones y fondos comparten modelo: compras, ventas (FIFO), precio por participación y dividendos. */
+/** Acciones y fondos comparten modelo: compras, ventas (FIFO), precio por participación y dividendos.
+ *  Una posición cerrada (todo vendido) no sale en el informe: devuelve `[]`. */
 function tradedPosition(
   base: Pick<Position, 'id' | 'category' | 'name' | 'detail'>,
   purchases: Array<Lot & { purchasePrice: string }>,
   sales: Array<Lot & { salePrice: string }>,
   valuation: { pricePerShare: string; date: string } | undefined,
   dividends: Array<{ netAmount: string }>,
-): Position {
+  acquisitionDate: string | null | undefined,
+): Position[] {
   const state = fifoPositionState(purchases, sales);
   const held = new Decimal(state.heldShares);
-  return position(
+  if (held.isZero()) return [];
+  const open = position(
     base,
     new Decimal(state.heldCost),
     valuation ? { value: held.times(valuation.pricePerShare), date: valuation.date } : null,
     {
-      acquiredDate: earliestDate(purchases),
+      acquiredDate: acquisitionDate ?? earliestDate(purchases),
       dividends: sum(dividends.map((d) => d.netAmount)).toFixed(2),
       realized: totalRealizedGainLoss(state),
-      closed: held.isZero(),
     },
   );
+  return [open];
 }
 
 function buildPositions(data: ReportData): Position[] {
@@ -139,6 +139,7 @@ function buildPositions(data: ReportData): Position[] {
       data.stockSales.filter((x) => x.stockId === s.id),
       data.stockValuations.find((v) => v.stockId === s.id),
       data.stockDividends.filter((d) => d.stockId === s.id),
+      s.acquisitionDate,
     );
   });
 
@@ -151,6 +152,7 @@ function buildPositions(data: ReportData): Position[] {
       data.fundSales.filter((x) => x.fundId === f.id),
       data.fundValuations.find((v) => v.fundId === f.id),
       data.fundDividends.filter((d) => d.fundId === f.id),
+      f.acquisitionDate,
     );
   });
 
@@ -173,7 +175,7 @@ function buildPositions(data: ReportData): Position[] {
       { id: plan.id, category: 'pensionPlans', name: plan.plan, detail: plan.managingEntity },
       sum(contributions.map((c) => c.amount)),
       valuation ? { value: new Decimal(valuation.value), date: valuation.date } : null,
-      { acquiredDate: earliestDate(contributions) },
+      { acquiredDate: plan.acquisitionDate ?? earliestDate(contributions) },
     );
   });
 
