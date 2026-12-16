@@ -13,3 +13,4 @@
 - **T9** — Las categorías desmarcadas salen del resumen de Patrimonio y sus gráficos + test.
 - **T10** — Gráfico y comparativa mes/año del flujo de caja; fuera la evolución del patrimonio + tests.
 - **T11** — Casilla para cuentas bancarias y efectivo + test.
+- **T12** — Opción de mostrar solo el total de cuentas y efectivo + test.

@@ -139,6 +139,16 @@ describe('ReportPage', () => {
     expect(check.closest('section')).toHaveClass('no-print');
   });
 
+  it('muestra solo el total de cuentas y efectivo si se marca', async () => {
+    mockApi();
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Solo el total, sin el detalle' }));
+
+    expect(screen.queryByRole('table', { name: 'Cuentas bancarias' })).not.toBeInTheDocument();
+    expect(screen.getByText('Total cuentas bancarias y efectivo:')).toHaveTextContent('1500,00 €');
+  });
+
   it('si falla una carga muestra el error y no deja exportar', async () => {
     mockApi('/stocks');
     renderPage();
