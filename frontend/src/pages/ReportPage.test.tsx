@@ -56,8 +56,9 @@ describe('ReportPage', () => {
     const accounts = await screen.findByRole('table', { name: 'Cuentas bancarias' });
     expect(within(accounts).getByText('•••• 1332')).toBeInTheDocument();
     expect(screen.queryByText(/ES9121000418/)).not.toBeInTheDocument();
-    const expenses = screen.getByRole('table', { name: 'Gasto por categoría' });
-    expect(within(expenses).getByRole('rowheader', { name: 'Vivienda' })).toBeInTheDocument();
+    const flow = screen.getByRole('table', { name: /Media mensual desde/ });
+    expect(within(flow).getByRole('rowheader', { name: 'Gastos' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Gasto por categoría' })).not.toBeInTheDocument();
     expect(screen.getByText('Sin posiciones registradas.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Exportar a PDF' }));
@@ -100,6 +101,25 @@ describe('ReportPage', () => {
     expect(await screen.findByText('10/05/2020')).toBeInTheDocument();
     expect(patch).toHaveBeenCalledWith('/stocks/a', { acquisitionDate: '2020-05-10' });
     for (const route of ['/stocks', '/stock-purchases', '/stock-sales']) delete RESPONSES[route];
+  });
+
+  it('quita del resumen de patrimonio la categoría desmarcada', async () => {
+    RESPONSES['/stocks'] = [{ id: 'a', stock: 'Abierta', custodyBank: 'B' }];
+    RESPONSES['/stock-purchases'] = [{ id: '1', stockId: 'a', date: '2026-01-02', createdAt: '1', purchasePrice: '5', shareCount: '2' }];
+    RESPONSES['/stock-valuations'] = [{ id: 'v', stockId: 'a', pricePerShare: '50', date: '2026-01-10' }];
+    mockApi();
+    renderPage();
+
+    const table = await screen.findByRole('table', { name: 'Reparto por categoría' });
+    expect(within(table).getByRole('rowheader', { name: 'Acciones' })).toBeInTheDocument();
+    expect(screen.getByText('1600,00 €')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Incluir Acciones en el PDF' }));
+
+    const after = screen.getByRole('table', { name: 'Reparto por categoría' });
+    expect(within(after).queryByRole('rowheader', { name: 'Acciones' })).not.toBeInTheDocument();
+    expect(screen.queryByText('1600,00 €')).not.toBeInTheDocument();
+    for (const route of ['/stocks', '/stock-purchases', '/stock-valuations']) delete RESPONSES[route];
   });
 
   it('si falla una carga muestra el error y no deja exportar', async () => {

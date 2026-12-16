@@ -8,8 +8,6 @@ import { listBankAccountBalances } from '../api/bank-account-balances';
 import { listBankAccounts } from '../api/bank-accounts';
 import { listCashBalances } from '../api/cash-balances';
 import { listCashHoldings } from '../api/cash-holdings';
-import { listCategories } from '../api/categories';
-import type { Category } from '../api/categories';
 import { listCryptoPurchases } from '../api/crypto-purchases';
 import { listCryptoValuations } from '../api/crypto-valuations';
 import { listCryptos } from '../api/cryptos';
@@ -33,9 +31,9 @@ import { listVehicles } from '../api/vehicles';
 import { ApiError } from '../api/client';
 import { CHART_AXIS_PROPS, CHART_GRID_PROPS } from '../components/chart-theme';
 import { formatCurrency } from './home-shared';
-import { categoryName, todayIso } from './movements-shared';
+import { todayIso } from './movements-shared';
 import { buildCashFlow, buildWealthSummary, CATEGORY_LABELS } from './report.calculations';
-import type { CategoryKey, CategoryRow, FlowRow, LiquidityRow, Position, ReportData } from './report.calculations';
+import type { CategoryKey, LiquidityRow, Position, ReportData } from './report.calculations';
 import { earliestDataDate, wealthEvolutionSeries } from './wealth-evolution.calculations';
 
 const PAGE_SIZE = 200; // máximo que acepta `GET /transactions`
@@ -64,18 +62,18 @@ async function loadTransactions(): Promise<Transaction[]> {
   return items;
 }
 
-async function loadReport(): Promise<{ data: ReportData; transactions: Transaction[]; categories: Category[] }> {
+async function loadReport(): Promise<{ data: ReportData; transactions: Transaction[] }> {
   const [
     bankAccounts, bankAccountBalances, stocks, stockPurchases, stockSales, stockValuations, stockDividends,
     funds, fundPurchases, fundSales, fundValuations, fundDividends, cryptos, cryptoPurchases, cryptoValuations,
     vehicles, vehicleValuations, pensionPlans, pensionPlanValuations, pensionPlanContributions,
-    cashHoldings, cashBalances, transactions, categories,
+    cashHoldings, cashBalances, transactions,
   ] = await Promise.all([
     listBankAccounts(), listBankAccountBalances(), listStocks(), listStockPurchases(), listStockSales(),
     listStockValuations(), listStockDividends(), listFunds(), listFundPurchases(), listFundSales(),
     listFundValuations(), listFundDividends(), listCryptos(), listCryptoPurchases(), listCryptoValuations(),
     listVehicles(), listVehicleValuations(), listPensionPlans(), listPensionPlanValuations(),
-    listPensionPlanContributions(), listCashHoldings(), listCashBalances(), loadTransactions(), listCategories(),
+    listPensionPlanContributions(), listCashHoldings(), listCashBalances(), loadTransactions(),
   ]);
   return {
     data: {
@@ -85,7 +83,6 @@ async function loadReport(): Promise<{ data: ReportData; transactions: Transacti
       cashHoldings, cashBalances,
     },
     transactions,
-    categories,
   };
 }
 
@@ -126,39 +123,6 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
         </tbody>
       </table>
     </div>
-  );
-}
-
-function FlowTable({ caption, first, rows }: { caption: string; first: string; rows: FlowRow[] }) {
-  return (
-    <Table
-      caption={caption}
-      head={[first, 'Ingresos', 'Gastos', 'Ahorro', '% ahorro']}
-      rows={rows.map((r) => ({
-        key: r.period,
-        cells: [
-          r.period.split('-').reverse().join('/'),
-          money(r.income),
-          money(r.expense),
-          money(r.savings),
-          percent(r.savingsPercent),
-        ],
-      }))}
-    />
-  );
-}
-
-function CategoryTable({ caption, rows, categories }: { caption: string; rows: CategoryRow[]; categories: Category[] }) {
-  if (rows.length === 0) return <p>{caption}: sin datos.</p>;
-  return (
-    <Table
-      caption={caption}
-      head={['Categoría', 'Histórico', '% histórico', 'Últimos 12 meses', '% 12 meses']}
-      rows={rows.map((r) => ({
-        key: r.categoryId,
-        cells: [categoryName(categories, r.categoryId), money(r.total), percent(r.percent), money(r.last12), percent(r.last12Percent)],
-      }))}
-    />
   );
 }
 
@@ -368,12 +332,16 @@ export function ReportPage() {
     if (!report) return null;
     const { data, transactions } = report;
     const wealth = buildWealthSummary(data);
+    // Las categorías desmarcadas no salen en el resumen de Patrimonio ni en sus gráficos.
+    const hidden = INVESTMENT_CATEGORIES.filter((c) => excluded.has(`report-${c}`));
+    const included = { ...data, ...Object.fromEntries(hidden.map((c) => [c, []])) };
+    const summary = buildWealthSummary(included);
     const flow = buildCashFlow(transactions, today);
     const earliestWealth = earliestDataDate(data);
-    const evolution = earliestWealth ? wealthEvolutionSeries(data, earliestWealth, today) : [];
+    const evolution = earliestWealth ? wealthEvolutionSeries(included, earliestWealth, today) : [];
     const firstDate = [earliestWealth, flow?.firstDate].filter((d): d is string => Boolean(d)).sort()[0] ?? null;
-    return { wealth, flow, evolution, firstDate };
-  }, [report, today]);
+    return { wealth, summary, flow, evolution, firstDate };
+  }, [report, today, excluded]);
 
   if (isAuthLoading) {
     return (
@@ -425,35 +393,35 @@ export function ReportPage() {
           </p>
 
           <ReportSection title="Patrimonio" {...sectionProps('report-wealth')}>
-            {view.wealth.missing.length > 0 && (
+            {view.summary.missing.length > 0 && (
               <p className="report-warning">
-                No suman en el total por no tener valoración o saldo: {view.wealth.missing.join(', ')}.
+                No suman en el total por no tener valoración o saldo: {view.summary.missing.join(', ')}.
               </p>
             )}
-            {view.wealth.categories.length === 0 ? (
+            {view.summary.categories.length === 0 ? (
               <p>Sin datos de patrimonio.</p>
             ) : (
               <>
                 <p>
-                  Patrimonio total: <strong>{money(view.wealth.total)}</strong> · Liquidez (cuentas y efectivo):{' '}
-                  <strong>{money(view.wealth.liquid)}</strong> ({percent(view.wealth.liquidPercent)})
+                  Patrimonio total: <strong>{money(view.summary.total)}</strong> · Liquidez (cuentas y efectivo):{' '}
+                  <strong>{money(view.summary.liquid)}</strong> ({percent(view.summary.liquidPercent)})
                 </p>
                 <Table
                   caption="Reparto por categoría"
                   head={['Categoría', 'Importe', '% del total']}
-                  rows={view.wealth.categories.map((c) => ({ key: c.key, cells: [c.label, money(c.value), percent(c.percent)] }))}
+                  rows={view.summary.categories.map((c) => ({ key: c.key, cells: [c.label, money(c.value), percent(c.percent)] }))}
                 />
                 <div className="report-chart" aria-hidden="true">
                   <BarChart
                     layout="vertical"
                     width={CHART_WIDTH}
-                    height={40 + view.wealth.categories.length * 30}
-                    data={view.wealth.categories.map((c) => ({ ...c, amount: parseFloat(c.value) }))}
+                    height={40 + view.summary.categories.length * 30}
+                    data={view.summary.categories.map((c) => ({ ...c, amount: parseFloat(c.value) }))}
                   >
                     <XAxis type="number" tickFormatter={compact} {...CHART_AXIS_PROPS} />
                     <YAxis type="category" dataKey="label" width={140} {...CHART_AXIS_PROPS} tick={{ ...CHART_AXIS_PROPS.tick, fill: 'var(--text)' }} />
                     <Bar dataKey="amount" radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                      {view.wealth.categories.map((c) => (
+                      {view.summary.categories.map((c) => (
                         <Cell key={c.key} fill={CATEGORY_COLORS[c.key]} />
                       ))}
                     </Bar>
@@ -492,19 +460,15 @@ export function ReportPage() {
             ) : (
               <>
                 <Table
-                  caption={`Totales desde el ${longDate(view.flow.firstDate)} (${view.flow.months} ${view.flow.months === 1 ? 'mes' : 'meses'})`}
-                  head={['Concepto', 'Total', 'Media mensual']}
+                  caption={`Media mensual desde el ${longDate(view.flow.firstDate)} (${view.flow.months} ${view.flow.months === 1 ? 'mes' : 'meses'})`}
+                  head={['Concepto', 'Media mensual']}
                   rows={[
-                    { key: 'income', cells: ['Ingresos', money(view.flow.totals.income), money(view.flow.averages.income)] },
-                    { key: 'expense', cells: ['Gastos', money(view.flow.totals.expense), money(view.flow.averages.expense)] },
-                    { key: 'savings', cells: ['Ahorro', money(view.flow.totals.savings), money(view.flow.averages.savings)] },
-                    { key: 'pct', cells: ['% de ahorro', percent(view.flow.totals.savingsPercent), '—'] },
+                    { key: 'income', cells: ['Ingresos', money(view.flow.income)] },
+                    { key: 'expense', cells: ['Gastos', money(view.flow.expense)] },
+                    { key: 'savings', cells: ['Ahorro', money(view.flow.savings)] },
+                    { key: 'pct', cells: ['% de ahorro', percent(view.flow.savingsPercent)] },
                   ]}
                 />
-                <FlowTable caption="Por año" first="Año" rows={view.flow.byYear} />
-                <FlowTable caption="Últimos 12 meses (el mes actual está en curso)" first="Mes" rows={view.flow.last12Months} />
-                <CategoryTable caption="Gasto por categoría" rows={view.flow.expenseByCategory} categories={report.categories} />
-                <CategoryTable caption="Ingreso por categoría" rows={view.flow.incomeByCategory} categories={report.categories} />
               </>
             )}
           </ReportSection>

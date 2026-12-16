@@ -244,67 +244,17 @@ export function buildWealthSummary(data: ReportData): WealthSummary {
   };
 }
 
-export interface FlowRow {
-  /** 'YYYY', 'YYYY-MM' o '' para un total. */
-  period: string;
+/** Medias mensuales desde el primer movimiento. */
+export interface CashFlowSummary {
+  firstDate: string;
+  months: number;
   income: string;
   expense: string;
   savings: string;
   savingsPercent: number | null;
 }
 
-export interface CategoryRow {
-  categoryId: string;
-  total: string;
-  percent: number;
-  last12: string;
-  last12Percent: number;
-}
-
-export interface CashFlowSummary {
-  firstDate: string;
-  months: number;
-  totals: FlowRow;
-  averages: { income: string; expense: string; savings: string };
-  byYear: FlowRow[];
-  last12Months: FlowRow[];
-  incomeByCategory: CategoryRow[];
-  expenseByCategory: CategoryRow[];
-}
-
-function flowRow(period: string, items: Transaction[]): FlowRow {
-  const income = sum(items.filter((t) => t.type === 'INCOME').map((t) => t.amount));
-  const expense = sum(items.filter((t) => t.type === 'EXPENSE').map((t) => t.amount));
-  const savings = income.minus(expense);
-  return {
-    period,
-    income: income.toFixed(2),
-    expense: expense.toFixed(2),
-    savings: savings.toFixed(2),
-    savingsPercent: percentOf(savings, income),
-  };
-}
-
-const monthIndex = (month: string) => parseInt(month.slice(0, 4), 10) * 12 + parseInt(month.slice(5, 7), 10) - 1;
-const monthFromIndex = (index: number) => `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
-
-function categoryRows(items: Transaction[], recent: Transaction[]): CategoryRow[] {
-  const total = sum(items.map((t) => t.amount));
-  const recentTotal = sum(recent.map((t) => t.amount));
-  return [...new Set(items.map((t) => t.categoryId))]
-    .map((categoryId) => {
-      const amount = sum(items.filter((t) => t.categoryId === categoryId).map((t) => t.amount));
-      const last12 = sum(recent.filter((t) => t.categoryId === categoryId).map((t) => t.amount));
-      return {
-        categoryId,
-        total: amount.toFixed(2),
-        percent: percentOf(amount, total) ?? 0,
-        last12: last12.toFixed(2),
-        last12Percent: percentOf(last12, recentTotal) ?? 0,
-      };
-    })
-    .sort((a, b) => parseFloat(b.total) - parseFloat(a.total));
-}
+const monthIndex = (date: string) => parseInt(date.slice(0, 4), 10) * 12 + parseInt(date.slice(5, 7), 10) - 1;
 
 /** Todo el histórico hasta `today`; `null` si no hay ningún movimiento. */
 export function buildCashFlow(transactions: Transaction[], today: string): CashFlowSummary | null {
@@ -312,30 +262,18 @@ export function buildCashFlow(transactions: Transaction[], today: string): CashF
   if (past.length === 0) return null;
 
   const firstDate = past.reduce((min, t) => (t.date < min ? t.date : min), past[0].date);
-  const first = monthIndex(firstDate);
-  const current = monthIndex(today);
-  const months = current - first + 1;
-  const totals = flowRow('', past);
-  const average = (value: string) => new Decimal(value).div(months).toFixed(2);
-
-  // Últimos 12 meses naturales con el actual incluido, sin meses anteriores al primer dato.
-  const recentStart = Math.max(first, current - 11);
-  const recent = past.filter((t) => monthIndex(t.date) >= recentStart);
-  const ofType = (items: Transaction[], type: Transaction['type']) => items.filter((t) => t.type === type);
+  const months = monthIndex(today) - monthIndex(firstDate) + 1;
+  const total = (type: Transaction['type']) => sum(past.filter((t) => t.type === type).map((t) => t.amount));
+  const income = total('INCOME');
+  const expense = total('EXPENSE');
+  const savings = income.minus(expense);
 
   return {
     firstDate,
     months,
-    totals,
-    averages: { income: average(totals.income), expense: average(totals.expense), savings: average(totals.savings) },
-    byYear: [...new Set(past.map((t) => t.date.slice(0, 4)))].sort().map((year) =>
-      flowRow(year, past.filter((t) => t.date.startsWith(year))),
-    ),
-    last12Months: Array.from({ length: current - recentStart + 1 }, (_, i) => {
-      const month = monthFromIndex(recentStart + i);
-      return flowRow(month, past.filter((t) => t.date.startsWith(month)));
-    }),
-    incomeByCategory: categoryRows(ofType(past, 'INCOME'), ofType(recent, 'INCOME')),
-    expenseByCategory: categoryRows(ofType(past, 'EXPENSE'), ofType(recent, 'EXPENSE')),
+    income: income.div(months).toFixed(2),
+    expense: expense.div(months).toFixed(2),
+    savings: savings.div(months).toFixed(2),
+    savingsPercent: percentOf(savings, income),
   };
 }
