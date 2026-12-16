@@ -1,0 +1,9 @@
+# Tasks — Spec 047
+
+**Fase:** 3 de 4
+
+- **T1** — Restar ventas en `stocksValueAsOf`/`fundsValueAsOf` (y en la serie que dependa de ellas) + tests.
+- **T2** — `report.calculations.ts` + tests (posición con venta parcial, posición cerrada, sin valoración, años/meses, categorías, enmascarado, sin datos).
+- **T3** — `ReportPage` + ruta + menú; test de página (carga, error sin informe parcial, exportar).
+- **T4** — Estilos de pantalla y de impresión.
+- **T5** — `npm test`, `tsc -b`, lint y revisión visual a escritorio, 375px y vista de impresión.

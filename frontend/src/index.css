@@ -718,8 +718,8 @@ p {
    visual. `main table` cubre las dos tablas de DashboardPage (únicas
    tablas de la app hoy), sin necesitar un id nuevo. */
 @media (max-width: 768px) {
-  main table thead,
-  main table caption {
+  main table:not(.report-table) thead,
+  main table:not(.report-table) caption {
     /* Oculta visualmente la cabecera (y el <caption>, encontrado en la
        revisión visual de esta tarea: al pasar `table` a `display: block`,
        el `<caption>` — que sigue siendo `display: table-caption` por
@@ -740,23 +740,23 @@ p {
     white-space: nowrap;
     border: 0;
   }
-  main table,
-  main table tbody,
-  main table tr {
+  main table:not(.report-table),
+  main table:not(.report-table) tbody,
+  main table:not(.report-table) tr {
     display: block;
     width: 100%;
   }
-  main table tr {
+  main table:not(.report-table) tr {
     margin-bottom: 12px;
   }
-  main table td {
+  main table:not(.report-table) td {
     display: flex;
     justify-content: space-between;
     gap: 12px;
     padding: 6px 4px;
     border-bottom: none;
   }
-  main table td::before {
+  main table:not(.report-table) td::before {
     content: attr(data-label);
     font-weight: 600;
     color: var(--text-h);
@@ -1742,5 +1742,101 @@ code {
   }
   .cal-totals .card-amount {
     font-size: 15px;
+  }
+}
+
+/* — informe para asesor (spec 047) — */
+.report-meta,
+.report-hint {
+  color: var(--text-muted);
+}
+.report-warning {
+  color: var(--status-amber);
+}
+.report-scroll {
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+}
+main table.report-table th,
+main table.report-table td {
+  padding: 6px 8px;
+}
+.report-table tbody th {
+  text-align: start;
+  font-weight: 500;
+}
+.report-table td {
+  white-space: nowrap;
+}
+.report-figure {
+  margin: 0 0 var(--space-4);
+}
+.report-chart {
+  max-width: 680px;
+  margin-bottom: var(--space-4);
+}
+/* Recharts fija ancho y alto en línea; el SVG tiene `viewBox`, así que escala
+   con el contenedor (pantalla estrecha y papel). */
+.report-chart .recharts-wrapper,
+.report-chart svg.recharts-surface {
+  width: 100% !important;
+  height: auto !important;
+}
+
+/* PDF: papel claro solo cuando se imprime el informe. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html:has(.report-page) {
+    --text: #27272a;
+    --text-h: #09090b;
+    --text-muted: #52525b;
+    --bg: #fff;
+    --card-bg: #fff;
+    --border: #d4d4d8;
+    --chart-grid: #e4e4e7;
+    --accent: #c2410c;
+    --status-amber: #92400e;
+    color-scheme: light;
+    background: #fff;
+    font-size: 11px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html:has(.report-page) #app-content,
+  .report-page {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .report-scroll {
+    overflow: visible;
+  }
+  .report-page h2,
+  .report-page h3,
+  .report-page caption {
+    break-after: avoid;
+  }
+  .report-page tr,
+  .report-page .card,
+  .report-chart,
+  .report-figure {
+    break-inside: avoid;
+  }
+  main table.report-table {
+    font-size: 9px;
+  }
+  main table.report-table th,
+  main table.report-table td {
+    padding: 3px 4px;
+    font-size: 9px;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  /* Los importes no se parten; el nombre y la entidad sí pueden. */
+  main table.report-table td:nth-child(2) {
+    white-space: normal;
   }
 }

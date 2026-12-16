@@ -78,6 +78,7 @@ const NAV_ITEMS = [
       { to: '/tickets/cesta', end: false, label: 'Cesta de la compra', icon: '🛒' },
     ],
   },
+  { to: '/informe', end: false, label: 'Informe asesor', icon: '📄' },
   { to: '/import', end: false, label: 'Importar Excel', icon: '📥' },
   { to: '/goals', end: false, label: 'Objetivos y presupuestos', icon: '🎯' },
   { to: '/backup', end: false, label: 'Copia de seguridad', icon: '🗄️' },

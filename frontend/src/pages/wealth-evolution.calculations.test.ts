@@ -19,9 +19,11 @@ function emptyData(): AllWealthData {
     bankAccountBalances: [],
     stocks: [],
     stockPurchases: [],
+    stockSales: [],
     stockValuations: [],
     funds: [],
     fundPurchases: [],
+    fundSales: [],
     fundValuations: [],
     cryptos: [],
     cryptoPurchases: [],
@@ -57,6 +59,15 @@ describe('bankAccountsValueAsOf', () => {
 });
 
 describe('stocksValueAsOf', () => {
+  it('resta las ventas hechas hasta esa fecha, no las posteriores (spec 047)', () => {
+    const stocks = [{ id: 's1' }] as never;
+    const purchases = [{ id: 'p1', stockId: 's1', shareCount: '10', purchasePrice: '1', date: '2026-01-01', createdAt: '1' }] as never;
+    const sales = [{ id: 'v1', stockId: 's1', shareCount: '4', salePrice: '2', date: '2026-03-01', createdAt: '2' }] as never;
+    const valuations = [{ stockId: 's1', pricePerShare: '2', date: '2026-01-01' }] as never;
+    expect(stocksValueAsOf(stocks, purchases, sales, valuations, '2026-02-01')).toBe(20);
+    expect(stocksValueAsOf(stocks, purchases, sales, valuations, '2026-03-01')).toBe(12);
+  });
+
   it('una compra posterior a asOf no cuenta todavía en el nº de acciones de esa fecha', () => {
     const stocks = [{ id: 's1' } as any];
     const purchases = [
@@ -71,9 +82,9 @@ describe('stocksValueAsOf', () => {
 
     // a fecha 2026-02-01 solo la primera compra (10 acciones) ha ocurrido, y la valoración
     // vigente es la de 2026-01-15 (precio 6) — la de 2026-05-01 todavía no existía
-    expect(stocksValueAsOf(stocks, purchases, valuations, '2026-02-01')).toBe(60);
+    expect(stocksValueAsOf(stocks, purchases, [], valuations, '2026-02-01')).toBe(60);
     // a fecha 2026-06-01 ya cuentan las dos compras (20 acciones) y la valoración de 2026-05-01
-    expect(stocksValueAsOf(stocks, purchases, valuations, '2026-06-01')).toBe(140);
+    expect(stocksValueAsOf(stocks, purchases, [], valuations, '2026-06-01')).toBe(140);
   });
 
   it('sin ninguna valoración <= asOf no contribuye aunque haya compras', () => {
@@ -81,7 +92,7 @@ describe('stocksValueAsOf', () => {
     const purchases = [{ stockId: 's1', shareCount: '10', purchasePrice: '5', date: '2026-01-01' }] as any;
     const valuations = [{ stockId: 's1', pricePerShare: '7', date: '2026-05-01' }] as any;
 
-    expect(stocksValueAsOf(stocks, purchases, valuations, '2026-02-01')).toBe(0);
+    expect(stocksValueAsOf(stocks, purchases, [], valuations, '2026-02-01')).toBe(0);
   });
 });
 
