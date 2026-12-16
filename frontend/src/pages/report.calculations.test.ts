@@ -17,6 +17,24 @@ const buy = (id: string, stockId: string, shareCount: string, purchasePrice: str
   id, stockId, shareCount, purchasePrice, date, createdAt: date,
 });
 
+describe('fecha de adquisición', () => {
+  it('es la primera compra o aportación, también con los datos en orden descendente', () => {
+    const [stock, plan] = buildWealthSummary(
+      data({
+        stocks: [{ id: 'a', stock: 'A', custodyBank: 'B' }],
+        stockPurchases: [buy('2', 'a', '1', '5', '2025-06-01'), buy('1', 'a', '1', '5', '2024-03-02')],
+        pensionPlans: [{ id: 'pp', plan: 'P', managingEntity: 'G' }],
+        pensionPlanContributions: [
+          { pensionPlanId: 'pp', amount: '10', date: '2025-01-01' },
+          { pensionPlanId: 'pp', amount: '10', date: '2023-05-05' },
+        ],
+      }),
+    ).positions;
+    expect(stock.acquiredDate).toBe('2024-03-02');
+    expect(plan.acquiredDate).toBe('2023-05-05');
+  });
+});
+
 describe('maskAccountNumber', () => {
   it('deja solo los 4 últimos caracteres', () => {
     expect(maskAccountNumber('ES91 2100 0418 4502 0005 1332')).toBe('•••• 1332');

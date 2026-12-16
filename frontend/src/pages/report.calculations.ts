@@ -23,6 +23,8 @@ export interface Position {
   category: CategoryKey;
   name: string;
   detail: string;
+  /** Primera compra o aportación; solo acciones, fondos y planes de pensiones. */
+  acquiredDate: string | null;
   invested: string;
   /** `null` = sin valoración todavía (no cuenta en el total). */
   current: string | null;
@@ -81,13 +83,14 @@ function position(
   base: Pick<Position, 'id' | 'category' | 'name' | 'detail'>,
   invested: Decimal,
   latest: { value: Decimal; date: string } | null,
-  extra: Partial<Pick<Position, 'dividends' | 'realized' | 'closed'>> = {},
+  extra: Partial<Pick<Position, 'acquiredDate' | 'dividends' | 'realized' | 'closed'>> = {},
 ): Position {
   const closed = extra.closed ?? false;
   const current = closed ? new Decimal(0) : (latest?.value ?? null);
   const gain = current && !closed ? current.minus(invested) : null;
   return {
     ...base,
+    acquiredDate: extra.acquiredDate ?? null,
     invested: invested.toFixed(2),
     current: current?.toFixed(2) ?? null,
     gain: gain?.toFixed(2) ?? null,
@@ -98,6 +101,8 @@ function position(
     closed,
   };
 }
+
+const earliestDate = (items: Array<{ date: string }>): string | null => items.map((i) => i.date).sort()[0] ?? null;
 
 type Lot = { id: string; date: string; shareCount: string; createdAt: string };
 
@@ -116,6 +121,7 @@ function tradedPosition(
     new Decimal(state.heldCost),
     valuation ? { value: held.times(valuation.pricePerShare), date: valuation.date } : null,
     {
+      acquiredDate: earliestDate(purchases),
       dividends: sum(dividends.map((d) => d.netAmount)).toFixed(2),
       realized: totalRealizedGainLoss(state),
       closed: held.isZero(),
@@ -161,11 +167,13 @@ function buildPositions(data: ReportData): Position[] {
   });
 
   const pensionPlans = data.pensionPlans.map((plan) => {
+    const contributions = data.pensionPlanContributions.filter((c) => c.pensionPlanId === plan.id);
     const valuation = data.pensionPlanValuations.find((v) => v.pensionPlanId === plan.id);
     return position(
       { id: plan.id, category: 'pensionPlans', name: plan.plan, detail: plan.managingEntity },
-      sum(data.pensionPlanContributions.filter((c) => c.pensionPlanId === plan.id).map((c) => c.amount)),
+      sum(contributions.map((c) => c.amount)),
       valuation ? { value: new Decimal(valuation.value), date: valuation.date } : null,
+      { acquiredDate: earliestDate(contributions) },
     );
   });
 

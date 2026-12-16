@@ -64,6 +64,20 @@ describe('ReportPage', () => {
     expect(print).toHaveBeenCalledOnce();
   });
 
+  it('deja fuera del PDF la sección desmarcada', async () => {
+    mockApi();
+    renderPage();
+
+    const box = await screen.findByRole('checkbox', { name: 'Incluir Flujo de caja en el PDF' });
+    const section = screen.getByRole('region', { name: 'Flujo de caja' });
+    expect(box).toBeChecked();
+    expect(section).not.toHaveClass('no-print');
+
+    await userEvent.click(box);
+    expect(section).toHaveClass('no-print');
+    expect(screen.getByRole('region', { name: 'Patrimonio' })).not.toHaveClass('no-print');
+  });
+
   it('si falla una carga muestra el error y no deja exportar', async () => {
     mockApi('/stocks');
     renderPage();

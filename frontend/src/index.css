@@ -1731,6 +1731,16 @@ code {
 .report-warning {
   color: var(--status-amber);
 }
+.report-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.report-excluded > :not(.report-section-head) {
+  opacity: 0.45;
+}
 .report-scroll {
   overflow-x: auto;
   margin-bottom: var(--space-4);

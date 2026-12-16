@@ -12,6 +12,9 @@ Generar un informe con la situación económica actual, contando desde el primer
 - **H4 — Detalle de inversiones.** Acciones, fondos, cripto, planes de pensiones y vehículos, posición a posición: invertido, valor actual, plusvalía latente (importe y %), fecha de la última valoración. En acciones y fondos, además: dividendos cobrados y plusvalía realizada por ventas. Las posiciones cerradas se listan aparte.
 - **H5 — Exportar a PDF.** Botón "Exportar a PDF" que abre el diálogo de impresión ("Guardar como PDF"). El PDF sale en A4, con fondo claro, sin menú ni botones, sin tarjetas ni filas de tabla partidas entre páginas y sin columnas cortadas.
 
+- **H6 — Fecha de adquisición.** Acciones, fondos y planes de pensiones muestran cuándo se adquirieron (primera compra o aportación).
+- **H7 — Elegir secciones.** Patrimonio, Flujo de caja y cada categoría de inversión tienen una casilla "Incluir en el PDF", marcada por defecto. Desmarcarla no cambia los totales y la elección no se guarda.
+
 ## Criterios
 - Las cifras de hoy coinciden con las de "Resumen Patrimonio".
 - Una posición sin valoración se muestra como "Sin valoración" y el informe avisa de que no cuenta en el total.
