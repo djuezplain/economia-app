@@ -2,6 +2,8 @@ import { api } from './client';
 
 // H1 (spec 021). Espejo de `Fund` en el backend (`funds.service.ts`).
 export interface Fund {
+  /** Spec 052: indicada a mano desde el informe; `null` = la primera compra o aportación. */
+  acquisitionDate?: string | null;
   id: string;
   userId: string;
   custodyBank: string;
@@ -23,7 +25,7 @@ export function createFund(input: FundInput): Promise<Fund> {
   return api.post<Fund>('/funds', input);
 }
 
-export function updateFund(id: string, input: Partial<FundInput>): Promise<Fund> {
+export function updateFund(id: string, input: Partial<FundInput> & { acquisitionDate?: string | null }): Promise<Fund> {
   return api.patch<Fund>(`/funds/${id}`, input);
 }
 

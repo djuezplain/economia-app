@@ -8,3 +8,4 @@
 - **T4** — Estilos de pantalla y de impresión.
 - **T5** — `npm test`, `tsc -b`, lint y revisión visual a escritorio, 375px y vista de impresión.
 - **T6** — Fecha de adquisición (H6) y casillas por sección (H7) + tests.
+- **T7** — Columna, API y edición de la fecha de adquisición; ocultar posiciones cerradas + tests.

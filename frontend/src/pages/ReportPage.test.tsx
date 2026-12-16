@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -76,6 +76,30 @@ describe('ReportPage', () => {
     await userEvent.click(box);
     expect(section).toHaveClass('no-print');
     expect(screen.getByRole('region', { name: 'Patrimonio' })).not.toHaveClass('no-print');
+  });
+
+  it('guarda la fecha de adquisición editada y omite las posiciones cerradas', async () => {
+    const buy = { date: '2024-03-02', createdAt: '1', purchasePrice: '5', shareCount: '2' };
+    RESPONSES['/stocks'] = [
+      { id: 'a', stock: 'Abierta', custodyBank: 'B' },
+      { id: 'c', stock: 'Cerrada', custodyBank: 'B' },
+    ];
+    RESPONSES['/stock-purchases'] = [{ id: '1', stockId: 'a', ...buy }, { id: '2', stockId: 'c', ...buy }];
+    RESPONSES['/stock-sales'] = [{ id: 's', stockId: 'c', shareCount: '2', salePrice: '9', date: '2025-01-01', createdAt: '2' }];
+    mockApi();
+    const patch = vi.spyOn(api, 'patch').mockResolvedValue({} as never);
+    renderPage();
+
+    const input = await screen.findByLabelText('Fecha de adquisición de Abierta');
+    expect(input).toHaveValue('2024-03-02');
+    expect(screen.queryByText('Cerrada')).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '2020-05-10' } });
+    fireEvent.blur(input);
+
+    expect(await screen.findByText('10/05/2020')).toBeInTheDocument();
+    expect(patch).toHaveBeenCalledWith('/stocks/a', { acquisitionDate: '2020-05-10' });
+    for (const route of ['/stocks', '/stock-purchases', '/stock-sales']) delete RESPONSES[route];
   });
 
   it('si falla una carga muestra el error y no deja exportar', async () => {

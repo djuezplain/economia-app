@@ -54,6 +54,25 @@ describe('Fondo Pensiones (e2e) — spec 024 H1', () => {
     return `Bearer ${token}`;
   }
 
+  describe('fecha de adquisición (spec 052)', () => {
+    it('se guarda, se borra con null, rechaza formatos no válidos y no la puede cambiar otro usuario', async () => {
+      const owner = await createUser('fecha@example.com');
+      const other = await createUser('intruso@example.com');
+      const [plan] = await db.insert(pensionPlans).values({ userId: owner.id, managingEntity: 'BBVA', plan: 'P' }).returning();
+      const token = await login(owner.email);
+      const patch = (t: string, body: object) =>
+        request(app.getHttpServer()).patch(`/pension-plans/${plan.id}`).set('Authorization', auth(t)).send(body);
+
+      const saved = await patch(token, { acquisitionDate: '2020-03-15' }).expect(200);
+      expect(saved.body.acquisitionDate).toBe('2020-03-15');
+      await patch(token, { acquisitionDate: '2020-02-30' }).expect(400);
+      await patch(token, { acquisitionDate: '2020-03-15T10:00:00Z' }).expect(400);
+      await patch(await login(other.email), { acquisitionDate: '2019-01-01' }).expect(404);
+      const cleared = await patch(token, { acquisitionDate: null }).expect(200);
+      expect(cleared.body.acquisitionDate).toBeNull();
+    });
+  });
+
   describe('GET /pension-plans', () => {
     it('sin autenticar, responde 401', async () => {
       await request(app.getHttpServer()).get('/pension-plans').expect(401);

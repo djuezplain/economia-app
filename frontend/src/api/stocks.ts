@@ -2,6 +2,8 @@ import { api } from './client';
 
 // H1 (spec 020). Espejo de `Stock` en el backend (`stocks.service.ts`).
 export interface Stock {
+  /** Spec 052: indicada a mano desde el informe; `null` = la primera compra o aportación. */
+  acquisitionDate?: string | null;
   id: string;
   userId: string;
   custodyBank: string;
@@ -23,7 +25,7 @@ export function createStock(input: StockInput): Promise<Stock> {
   return api.post<Stock>('/stocks', input);
 }
 
-export function updateStock(id: string, input: Partial<StockInput>): Promise<Stock> {
+export function updateStock(id: string, input: Partial<StockInput> & { acquisitionDate?: string | null }): Promise<Stock> {
   return api.patch<Stock>(`/stocks/${id}`, input);
 }
 

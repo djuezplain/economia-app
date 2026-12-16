@@ -17,15 +17,15 @@ import { listFundDividends } from '../api/fund-dividends';
 import { listFundPurchases } from '../api/fund-purchases';
 import { listFundSales } from '../api/fund-sales';
 import { listFundValuations } from '../api/fund-valuations';
-import { listFunds } from '../api/funds';
+import { listFunds, updateFund } from '../api/funds';
 import { listPensionPlanContributions } from '../api/pension-plan-contributions';
 import { listPensionPlanValuations } from '../api/pension-plan-valuations';
-import { listPensionPlans } from '../api/pension-plans';
+import { listPensionPlans, updatePensionPlan } from '../api/pension-plans';
 import { listStockDividends } from '../api/stock-dividends';
 import { listStockPurchases } from '../api/stock-purchases';
 import { listStockSales } from '../api/stock-sales';
 import { listStockValuations } from '../api/stock-valuations';
-import { listStocks } from '../api/stocks';
+import { listStocks, updateStock } from '../api/stocks';
 import { listTransactions } from '../api/transactions';
 import type { Transaction } from '../api/transactions';
 import { listVehicleValuations } from '../api/vehicle-valuations';
@@ -95,7 +95,7 @@ const percent = (value: number | null) =>
 const money = (value: string | null) => (value === null ? '—' : formatCurrency(value));
 const compact = (value: number) => value.toLocaleString('es-ES', { notation: 'compact' });
 
-function Table({ caption, head, rows }: { caption: string; head: string[]; rows: Array<{ key: string; cells: string[] }> }) {
+function Table({ caption, head, rows }: { caption: string; head: string[]; rows: Array<{ key: string; cells: ReactNode[] }> }) {
   return (
     <div className="report-scroll">
       <table className="table report-table">
@@ -206,47 +206,88 @@ function ReportSection({
   );
 }
 
-function PositionTables({ category, positions }: { category: CategoryKey; positions: Position[] }) {
-  const label = CATEGORY_LABELS[category];
-  const traded = category === 'stocks' || category === 'funds';
-  const open = positions.filter((p) => !p.closed);
-  const closed = positions.filter((p) => p.closed);
-  const custody = category === 'vehicles' ? 'Matrícula' : 'Entidad';
-  const dated = traded || category === 'pensionPlans';
-  const acquired = (p: Position) => (dated ? [p.acquiredDate ? longDate(p.acquiredDate) : '—'] : []);
+/** Qué lista y qué llamada guardan la fecha de cada categoría con fecha editable. */
+const DATED = {
+  stocks: { list: 'stocks', update: updateStock },
+  funds: { list: 'funds', update: updateFund },
+  pensionPlans: { list: 'pensionPlans', update: updatePensionPlan },
+} as const;
+
+type DatedCategory = keyof typeof DATED;
+
+/**
+ * Fecha de adquisición: campo en pantalla, texto en el PDF. Se guarda al salir
+ * del campo o con Intro (al teclear el año, `change` salta con fechas a medias).
+ */
+function AcquisitionDate({ position, onSave }: { position: Position; onSave: (date: string | null) => Promise<void> }) {
+  const current = position.acquiredDate ?? '';
+  const [value, setValue] = useState(current);
+  useEffect(() => setValue(current), [current]);
+
+  async function save(input: HTMLInputElement) {
+    // Fecha incompleta o anterior a 1900 (año a medio escribir) o futura: se deja como estaba.
+    if (input.validity.badInput || (value && (value < '1900-01-01' || value > todayIso()))) return setValue(current);
+    if (value === current) return;
+    await onSave(value || null).catch(() => setValue(current));
+  }
 
   return (
     <>
-      {open.length > 0 && (
-        <Table
-          caption={`${label}: posiciones abiertas`}
-          head={[
-            'Posición', custody, ...(dated ? ['Adquirido el'] : []), 'Invertido', 'Valor actual', 'Plusvalía latente', '%', 'Valorado el',
-            ...(traded ? ['Dividendos', 'Realizada'] : []),
-          ]}
-          rows={open.map((p) => ({
-            key: p.id,
-            cells: [
-              p.name,
-              p.detail,
-              ...acquired(p),
-              money(p.invested),
-              p.current === null ? 'Sin valoración' : money(p.current),
-              money(p.gain),
-              percent(p.gainPercent),
-              p.valuationDate ? longDate(p.valuationDate) : '—',
-              ...(traded ? [money(p.dividends), money(p.realized)] : []),
-            ],
-          }))}
-        />
-      )}
-      {closed.length > 0 && (
-        <Table
-          caption={`${label}: posiciones cerradas`}
-          head={['Posición', custody, ...(dated ? ['Adquirido el'] : []), 'Plusvalía realizada', 'Dividendos']}
-          rows={closed.map((p) => ({ key: p.id, cells: [p.name, p.detail, ...acquired(p), money(p.realized), money(p.dividends)] }))}
-        />
-      )}
+      <input
+        type="date"
+        className="input report-date no-print"
+        aria-label={`Fecha de adquisición de ${position.name}`}
+        min="1900-01-01"
+        max={todayIso()}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={(e) => void save(e.target)}
+        onKeyDown={(e) => e.key === 'Enter' && void save(e.currentTarget)}
+      />
+      <span className="print-only">{current ? longDate(current) : '—'}</span>
+    </>
+  );
+}
+
+function PositionTables({
+  category,
+  positions,
+  onSaveDate,
+}: {
+  category: CategoryKey;
+  positions: Position[];
+  onSaveDate: (category: DatedCategory, id: string, date: string | null) => Promise<void>;
+}) {
+  const label = CATEGORY_LABELS[category];
+  const traded = category === 'stocks' || category === 'funds';
+  const custody = category === 'vehicles' ? 'Matrícula' : 'Entidad';
+  const datedCategory = category in DATED ? (category as DatedCategory) : null;
+  const acquired = (p: Position) =>
+    datedCategory ? [<AcquisitionDate position={p} onSave={(date) => onSaveDate(datedCategory, p.id, date)} />] : [];
+
+  return (
+    <>
+      <Table
+        caption={`${label}: posiciones`}
+        head={[
+          'Posición', custody, ...(datedCategory ? ['Adquirido el'] : []), 'Invertido', 'Valor actual', 'Plusvalía latente', '%',
+          'Valorado el', ...(traded ? ['Dividendos', 'Realizada'] : []),
+        ]}
+        rows={positions.map((p) => ({
+          key: p.id,
+          cells: [
+            p.name,
+            p.detail,
+            ...acquired(p),
+            money(p.invested),
+            p.current === null ? 'Sin valoración' : money(p.current),
+            money(p.gain),
+            percent(p.gainPercent),
+            p.valuationDate ? longDate(p.valuationDate) : '—',
+            ...(traded ? [money(p.dividends), money(p.realized)] : []),
+          ],
+        }))}
+      />
     </>
   );
 }
@@ -272,6 +313,29 @@ export function ReportPage() {
         return next;
       }),
   });
+
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  async function saveDate(category: DatedCategory, id: string, date: string | null) {
+    setSaveError(null);
+    const { list, update } = DATED[category];
+    try {
+      await update(id, { acquisitionDate: date });
+    } catch (err) {
+      setSaveError(err instanceof ApiError ? err.message : 'No se ha podido guardar la fecha.');
+      throw err;
+    }
+    setReport(
+      (current) =>
+        current && {
+          ...current,
+          data: {
+            ...current.data,
+            [list]: current.data[list].map((item) => (item.id === id ? { ...item, acquisitionDate: date } : item)),
+          },
+        },
+    );
+  }
 
   useEffect(() => {
     if (!isAuthenticated || !isOnline) return;
@@ -454,6 +518,10 @@ export function ReportPage() {
             }
           >
             <h2 id="report-investments">Detalle de inversiones y bienes</h2>
+            <p className="report-hint no-print">
+              La fecha de adquisición se puede editar; si la dejas vacía se usa la primera compra o aportación.
+            </p>
+            {saveError && <p role="alert">{saveError}</p>}
             {view.wealth.positions.length === 0 ? (
               <p>Sin posiciones registradas.</p>
             ) : (
@@ -466,7 +534,7 @@ export function ReportPage() {
                     title={CATEGORY_LABELS[category]}
                     {...sectionProps(`report-${category}`)}
                   >
-                    <PositionTables category={category} positions={positions} />
+                    <PositionTables category={category} positions={positions} onSaveDate={saveDate} />
                   </ReportSection>
                 ) : null;
               })

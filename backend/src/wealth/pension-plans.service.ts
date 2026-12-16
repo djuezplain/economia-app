@@ -45,6 +45,7 @@ export class PensionPlansService {
       .set({
         ...(dto.managingEntity !== undefined && { managingEntity: dto.managingEntity }),
         ...(dto.plan !== undefined && { plan: dto.plan }),
+        ...(dto.acquisitionDate !== undefined && { acquisitionDate: dto.acquisitionDate }),
         updatedAt: new Date(),
       })
       .where(eq(pensionPlans.id, id))
