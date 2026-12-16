@@ -1,6 +1,9 @@
 import type { BankAccount } from '../api/bank-accounts';
 import type { BankAccountBalance } from '../api/bank-account-balances';
+import { fifoPositionState } from './stock-shared';
 import type { Stock } from '../api/stocks';
+import type { StockSale } from '../api/stock-sales';
+import type { FundSale } from '../api/fund-sales';
 import type { StockPurchase } from '../api/stock-purchases';
 import type { StockValuation } from '../api/stock-valuations';
 import type { Fund } from '../api/funds';
@@ -23,9 +26,11 @@ export interface AllWealthData {
   bankAccountBalances: BankAccountBalance[];
   stocks: Stock[];
   stockPurchases: StockPurchase[];
+  stockSales: StockSale[];
   stockValuations: StockValuation[];
   funds: Fund[];
   fundPurchases: FundPurchase[];
+  fundSales: FundSale[];
   fundValuations: FundValuation[];
   cryptos: Crypto[];
   cryptoPurchases: CryptoPurchase[];
@@ -49,6 +54,20 @@ function lastAsOf<T extends { date: string }>(items: T[], asOf: string): T | und
   return items.find((item) => item.date <= asOf);
 }
 
+/** Participaciones en cartera a fecha `asOf` (compras menos ventas hasta ese día). */
+function sharesHeldAsOf(
+  purchases: Parameters<typeof fifoPositionState>[0],
+  sales: Parameters<typeof fifoPositionState>[1],
+  asOf: string,
+): number {
+  return parseFloat(
+    fifoPositionState(
+      purchases.filter((p) => p.date <= asOf),
+      sales.filter((s) => s.date <= asOf),
+    ).heldShares,
+  );
+}
+
 /** H1 criterio 1/2 (spec.md): sumatorio del último saldo conocido de cada cuenta a fecha `asOf`.
  *  Una cuenta sin ningún saldo con `date <= asOf` todavía no contribuye (H1 criterio 3). */
 export function bankAccountsValueAsOf(accounts: BankAccount[], balances: BankAccountBalance[], asOf: string): number {
@@ -62,13 +81,21 @@ export function bankAccountsValueAsOf(accounts: BankAccount[], balances: BankAcc
 }
 
 /** H1 criterio 1/2 (spec.md): a diferencia de la tarjeta "Total" (siempre "hoy"), aquí solo
- *  cuentan las compras con `date <= asOf` — una compra posterior a esa fecha no puede formar
- *  parte todavía del nº de acciones de esa semana (plan.md §1). */
-export function stocksValueAsOf(stocks: Stock[], purchases: StockPurchase[], valuations: StockValuation[], asOf: string): number {
+ *  cuentan las compras y ventas con `date <= asOf` (plan.md §1; las ventas se restan desde
+ *  spec 052: sin ellas la evolución seguía contando participaciones ya vendidas). */
+export function stocksValueAsOf(
+  stocks: Stock[],
+  purchases: StockPurchase[],
+  sales: StockSale[],
+  valuations: StockValuation[],
+  asOf: string,
+): number {
   return stocks.reduce((sum, stock) => {
-    const shares = purchases
-      .filter((p) => p.stockId === stock.id && p.date <= asOf)
-      .reduce((s, p) => s + parseFloat(p.shareCount), 0);
+    const shares = sharesHeldAsOf(
+      purchases.filter((p) => p.stockId === stock.id),
+      sales.filter((s) => s.stockId === stock.id),
+      asOf,
+    );
     if (shares === 0) return sum;
     const lastValuation = lastAsOf(
       valuations.filter((v) => v.stockId === stock.id),
@@ -80,11 +107,19 @@ export function stocksValueAsOf(stocks: Stock[], purchases: StockPurchase[], val
 }
 
 /** Mismo cálculo que `stocksValueAsOf` (spec 021, mismo modelo que spec 020). */
-export function fundsValueAsOf(funds: Fund[], purchases: FundPurchase[], valuations: FundValuation[], asOf: string): number {
+export function fundsValueAsOf(
+  funds: Fund[],
+  purchases: FundPurchase[],
+  sales: FundSale[],
+  valuations: FundValuation[],
+  asOf: string,
+): number {
   return funds.reduce((sum, fund) => {
-    const shares = purchases
-      .filter((p) => p.fundId === fund.id && p.date <= asOf)
-      .reduce((s, p) => s + parseFloat(p.shareCount), 0);
+    const shares = sharesHeldAsOf(
+      purchases.filter((p) => p.fundId === fund.id),
+      sales.filter((s) => s.fundId === fund.id),
+      asOf,
+    );
     if (shares === 0) return sum;
     const lastValuation = lastAsOf(
       valuations.filter((v) => v.fundId === fund.id),
@@ -149,8 +184,8 @@ export function cashValueAsOf(holdings: CashHolding[], balances: CashBalance[], 
 export function totalWealthAsOf(data: AllWealthData, asOf: string): number {
   return (
     bankAccountsValueAsOf(data.bankAccounts, data.bankAccountBalances, asOf) +
-    stocksValueAsOf(data.stocks, data.stockPurchases, data.stockValuations, asOf) +
-    fundsValueAsOf(data.funds, data.fundPurchases, data.fundValuations, asOf) +
+    stocksValueAsOf(data.stocks, data.stockPurchases, data.stockSales, data.stockValuations, asOf) +
+    fundsValueAsOf(data.funds, data.fundPurchases, data.fundSales, data.fundValuations, asOf) +
     cryptosValueAsOf(data.cryptos, data.cryptoPurchases, data.cryptoValuations, asOf) +
     vehiclesValueAsOf(data.vehicles, data.vehicleValuations, asOf) +
     pensionPlansValueAsOf(data.pensionPlans, data.pensionPlanValuations, asOf) +
@@ -252,8 +287,8 @@ export function wealthEvolutionByCategorySeries(
   return weekEndingDates(effectiveStart, end).map((weekEnding) => ({
     weekEnding,
     bankAccounts: bankAccountsValueAsOf(data.bankAccounts, data.bankAccountBalances, weekEnding),
-    stocks: stocksValueAsOf(data.stocks, data.stockPurchases, data.stockValuations, weekEnding),
-    funds: fundsValueAsOf(data.funds, data.fundPurchases, data.fundValuations, weekEnding),
+    stocks: stocksValueAsOf(data.stocks, data.stockPurchases, data.stockSales, data.stockValuations, weekEnding),
+    funds: fundsValueAsOf(data.funds, data.fundPurchases, data.fundSales, data.fundValuations, weekEnding),
     cryptos: cryptosValueAsOf(data.cryptos, data.cryptoPurchases, data.cryptoValuations, weekEnding),
     vehicles: vehiclesValueAsOf(data.vehicles, data.vehicleValuations, weekEnding),
     pensionPlans: pensionPlansValueAsOf(data.pensionPlans, data.pensionPlanValuations, weekEnding),

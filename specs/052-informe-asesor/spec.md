@@ -1,0 +1,23 @@
+# Spec 052 — Informe para asesor financiero
+
+**Fase:** 1 de 4
+
+## Objetivo
+Generar un informe con la situación económica actual, contando desde el primer dato registrado, para entregárselo a un asesor financiero, y poder exportarlo a PDF.
+
+## Historias
+- **H1 — Página de informe.** Sección nueva "Informe asesor" en el menú lateral (`/informe`). Se genera a fecha de hoy, sin selector de periodo. La cabecera muestra la fecha de generación, la fecha del primer dato y el titular.
+- **H2 — Patrimonio.** Total actual, reparto por categoría (importe y % sobre el total), porcentaje líquido y evolución del total desde el primer dato.
+- **H3 — Flujo de caja.** Totales desde el principio (ingresos, gastos, ahorro, % de ahorro) y medias mensuales; tabla por año; detalle mensual de los últimos 12 meses; gasto e ingreso por categoría (histórico y últimos 12 meses).
+- **H4 — Detalle de inversiones.** Acciones, fondos, cripto, planes de pensiones y vehículos, posición a posición: invertido, valor actual, plusvalía latente (importe y %), fecha de la última valoración. En acciones y fondos, además: dividendos cobrados y plusvalía realizada por ventas. Las posiciones cerradas se listan aparte.
+- **H5 — Exportar a PDF.** Botón "Exportar a PDF" que abre el diálogo de impresión ("Guardar como PDF"). El PDF sale en A4, con fondo claro, sin menú ni botones, sin tarjetas ni filas de tabla partidas entre páginas y sin columnas cortadas.
+
+## Criterios
+- Las cifras de hoy coinciden con las de "Resumen Patrimonio".
+- Una posición sin valoración se muestra como "Sin valoración" y el informe avisa de que no cuenta en el total.
+- Los números de cuenta bancaria salen enmascarados (solo los 4 últimos dígitos).
+- Los bloques sin datos se indican como tales, no se muestran vacíos ni a cero.
+- Sin conexión o si falla alguna carga, no se genera un informe parcial: se muestra el error y no se puede exportar.
+
+## Fuera de alcance
+Objetivos y presupuestos, tickets, selector de periodo, envío del informe por correo, recomendaciones automáticas, cambios de backend.

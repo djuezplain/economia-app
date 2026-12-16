@@ -25,6 +25,7 @@ import { WealthPage } from './pages/WealthPage';
 import { StockDetailPage } from './pages/StockDetailPage';
 import { StockImportPage } from './pages/StockImportPage';
 import { BackupPage } from './pages/BackupPage';
+import { ReportPage } from './pages/ReportPage';
 import { ReceiptImportPage } from './pages/ReceiptImportPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
 import { ReceiptDetailPage } from './pages/ReceiptDetailPage';
@@ -55,6 +56,7 @@ function App() {
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/recurring" element={<RecurringPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/informe" element={<ReportPage />} />
             <Route path="/patrimonio" element={<WealthPage />} />
             <Route path="/patrimonio/acciones/importar" element={<StockImportPage />} />
             <Route path="/patrimonio/acciones/:id" element={<StockDetailPage />} />
