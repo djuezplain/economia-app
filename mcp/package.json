@@ -5,16 +5,24 @@
   "description": "Servidor MCP de solo lectura para consultar la economía personal desde Claude (spec 053).",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --banner:js=\"#!/usr/bin/env node\" --outfile=dist/index.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "decimal.js": "^10.6.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "decimal.js": "^10.6.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "typescript": "~6.0.2",
     "vitest": "^4.1.11"
+  },
+  "bin": {
+    "economia-mcp": "dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

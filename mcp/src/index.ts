@@ -1,3 +1,13 @@
-// Punto de entrada del servidor MCP (spec 053, T11 en adelante). De momento solo
-// enlaza los cálculos para comprobar que el paquete se empaqueta (T1).
-export * from './calculations';
+// Punto de entrada del servidor MCP de solo lectura (spec 053). `npm run build`
+// lo empaqueta, con todas sus dependencias, en un único `dist/index.js`.
+import { run } from './run';
+
+run().then(
+  (exitCode) => {
+    if (exitCode !== null) process.exit(exitCode);
+  },
+  (err: unknown) => {
+    process.stderr.write(`economia-mcp: no se ha podido arrancar (${err instanceof Error ? err.message : 'error desconocido'}).\n`);
+    process.exit(1);
+  },
+);

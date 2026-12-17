@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { ApiKeyRateLimiter } from '../../api-keys/api-key-rate-limiter.js';
+import { AuditModule } from '../../audit/audit.module.js';
 import { AuthGuard } from './auth.guard.js';
 import { ACCESS_TOKEN_TTL } from '../session-cookie.js';
 
@@ -22,6 +24,8 @@ import { ACCESS_TOKEN_TTL } from '../session-cookie.js';
  */
 @Module({
   imports: [
+    // Spec 053: el guard registra el primer uso de una clave de acceso.
+    AuditModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -30,7 +34,10 @@ import { ACCESS_TOKEN_TTL } from '../session-cookie.js';
       }),
     }),
   ],
-  providers: [AuthGuard],
-  exports: [AuthGuard, JwtModule],
+  providers: [AuthGuard, ApiKeyRateLimiter],
+  // `AuthGuard` se instancia en el módulo de cada controlador que lo usa, así que
+  // `AuditModule` y el limitador (uno solo, compartido por todos los módulos) se
+  // reexportan igual que `JwtModule`.
+  exports: [AuthGuard, JwtModule, AuditModule, ApiKeyRateLimiter],
 })
 export class AuthGuardModule {}

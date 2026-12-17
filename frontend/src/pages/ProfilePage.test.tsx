@@ -6,6 +6,7 @@ import { ProfilePage } from './ProfilePage';
 import { AuthProvider } from '../auth/AuthContext';
 import * as authApi from '../api/auth';
 import * as usersApi from '../api/users';
+import * as apiKeysApi from '../api/api-keys';
 import { ApiError } from '../api/client';
 
 const PROFILE: usersApi.UserProfile = {
@@ -22,6 +23,8 @@ const PROFILE: usersApi.UserProfile = {
 describe('ProfilePage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    // La sección de claves (spec 053) carga su propia lista: aquí no interesa.
+    vi.spyOn(apiKeysApi, 'listApiKeys').mockResolvedValue([]);
   });
 
   function renderPage() {

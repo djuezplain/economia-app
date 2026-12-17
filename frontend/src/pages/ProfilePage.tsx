@@ -5,6 +5,7 @@ import { useAuth } from '../auth/auth-context';
 import { getProfile, updateProfile, changePassword, deleteAccount } from '../api/users';
 import type { UserProfile } from '../api/users';
 import { ApiError } from '../api/client';
+import { ApiKeysSection } from '../components/ApiKeysSection';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../validators/password';
 
 const CURRENCIES = ['EUR', 'USD', 'GBP'];
@@ -349,6 +350,8 @@ export function ProfilePage() {
               </form>
             </div>
           </section>
+
+          <ApiKeysSection />
 
           <section>
             <h2>Mi cuenta</h2>
