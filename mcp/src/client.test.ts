@@ -22,7 +22,7 @@ describe('EconomiaClient.get', () => {
     const [url, init] = fetchImpl.mock.calls[0];
     expect(String(url)).toBe('https://api.example.com/categories?type=EXPENSE&page=2');
     expect(init?.method).toBe('GET');
-    expect((init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${CONFIG.apiKey}`);
+    expect((init!.headers as Record<string, string>).Authorization).toBe(`Bearer ${CONFIG.apiKey}`);
     expect(init?.body).toBeUndefined();
   });
 
@@ -74,8 +74,9 @@ describe('EconomiaClient.get', () => {
 
   it('si la API tarda más que el tiempo máximo, lo dice', async () => {
     const fetchImpl = vi.fn<typeof fetch>((_url, init) => {
+      const signal = init?.signal as AbortSignal;
       return new Promise((_resolve, reject) => {
-        (init?.signal as AbortSignal).addEventListener('abort', () => reject((init?.signal as AbortSignal).reason));
+        signal.addEventListener('abort', () => reject(signal.reason));
       });
     });
 
