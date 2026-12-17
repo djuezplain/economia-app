@@ -8,6 +8,7 @@ import { HealthController } from './health/health.controller.js';
 import { envValidationSchema } from './config/env.validation.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
+import { ApiKeysModule } from './api-keys/api-keys.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
@@ -33,6 +34,7 @@ import { RecurringTransactionsModule } from './recurring-transactions/recurring-
     DbModule,
     AuthModule,
     UsersModule,
+    ApiKeysModule,
     CategoriesModule,
     TransactionsModule,
     DashboardModule,

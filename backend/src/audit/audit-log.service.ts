@@ -17,7 +17,10 @@ export type AuditAction =
   | 'password_reset'
   | 'password_changed'
   | 'account_deleted'
-  | 'session_revoked';
+  | 'session_revoked'
+  | 'api_key_created'
+  | 'api_key_revoked'
+  | 'api_key_first_used';
 
 export interface RecordAuditEventParams {
   userId?: string | null;
