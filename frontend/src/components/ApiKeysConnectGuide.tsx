@@ -19,7 +19,7 @@ function CopyableBlock({ label, text }: { label: string; text: string }) {
       <p>
         <strong>{label}</strong>
       </p>
-      <pre aria-label={label}>
+      <pre aria-label={label} className="api-key-code">
         <code>{text}</code>
       </pre>
       <button type="button" className="btn btn-secondary" onClick={() => void copy()}>

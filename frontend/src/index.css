@@ -678,13 +678,15 @@ p {
    sesiones siguen apilándose en bloque igual (T10 cambió cada `<li>` a
    `.card.card-row`, no la forma de apilar). */
 @media (max-width: 768px) {
-  #sessions-list li {
+  #sessions-list li,
+  #api-keys-list li {
     display: flex;
     flex-direction: column;
     gap: 4px;
     align-items: flex-start;
   }
-  #sessions-list li > div:first-child {
+  #sessions-list li > div:first-child,
+  #api-keys-list li > div:first-child {
     overflow-wrap: anywhere;
   }
 }
@@ -1474,7 +1476,8 @@ a.card-title:hover {
    selector por id sigue ganando sobre `.card-row` y apila en columna igual
    que antes, así que no hace falta tocarla aquí (se revisa igualmente en
    T11 junto con el resto de listados). */
-#sessions-list {
+#sessions-list,
+#api-keys-list {
   list-style: none;
   margin: var(--space-3) 0;
   padding: 0;
@@ -1483,8 +1486,25 @@ a.card-title:hover {
   gap: var(--space-2);
   max-width: 680px;
 }
-#sessions-list li {
+#sessions-list li,
+#api-keys-list li {
   border-bottom: none;
+}
+/* Spec 053 (T9/T10): la lista de claves ocupa el ancho de las tarjetas de
+   alrededor, y los bloques de configuración se desplazan en vez de ensanchar
+   la página (la ruta del servidor y la clave son largas, sobre todo a 375 px). */
+#api-keys-list {
+  max-width: none;
+}
+.api-key-code {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  background: var(--bg, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  font-size: 0.8125rem;
 }
 
 /* Historial de tickets de supermercado (spec 034/039, petición de Diego):
