@@ -1,0 +1,20 @@
+{
+  "name": "economia-mcp",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Servidor MCP de solo lectura para consultar la economía personal desde Claude (spec 053).",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.11"
+  }
+}
