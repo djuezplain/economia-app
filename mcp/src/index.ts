@@ -1,3 +1,5 @@
-// Punto de entrada del servidor MCP (spec 053, T11 en adelante). De momento solo
-// enlaza los cálculos para comprobar que el paquete se empaqueta (T1).
+// Punto de entrada del servidor MCP (spec 053). Por ahora solo reexporta las piezas
+// (cálculos de T1, configuración y cliente de T11); el servidor llega en T12.
 export * from './calculations';
+export * from './config';
+export * from './client';
