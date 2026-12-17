@@ -8,6 +8,7 @@ import {
   boolean,
   pgEnum,
   uniqueIndex,
+  index,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
@@ -119,6 +120,27 @@ export const auditLogs = pgTable('audit_logs', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Spec 053 (plan.md §1): claves de acceso personales de solo lectura. Solo se
+ * guarda la huella sha-256 (la clave lleva 32 bytes aleatorios, así que no
+ * hace falta un hash lento) y los 4 últimos caracteres para reconocerla en la
+ * lista. Borrar al usuario borra sus claves (`ON DELETE CASCADE`) y la tabla
+ * no forma parte de la copia de seguridad.
+ */
+export const apiKeys = pgTable('api_keys', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 60 }).notNull(),
+  keyHash: varchar('key_hash', { length: 64 }).notNull().unique(),
+  last4: varchar('last4', { length: 4 }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('api_keys_user_id_idx').on(table.userId)]);
+
 // --- Relations (para queries con `with: {...}`) --------------------------
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -126,10 +148,15 @@ export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   emailTokens: many(emailTokens),
   auditLogs: many(auditLogs),
+  apiKeys: many(apiKeys),
 }));
 
 export const oauthAccountsRelations = relations(oauthAccounts, ({ one }) => ({
   user: one(users, { fields: [oauthAccounts.userId], references: [users.id] }),
+}));
+
+export const apiKeysRelations = relations(apiKeys, ({ one }) => ({
+  user: one(users, { fields: [apiKeys.userId], references: [users.id] }),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
