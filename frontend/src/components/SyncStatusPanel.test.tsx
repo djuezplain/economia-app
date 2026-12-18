@@ -107,6 +107,8 @@ describe('SyncStatusPanel (T7.1-T7.2, spec 011)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
 
     await waitFor(() => expect(screen.queryByText('Categoría no encontrada.')).not.toBeInTheDocument());
+    // Espera a que termine el procesado: si sigue vivo, pisa la cola del test siguiente.
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
   });
 
   it('descartar un ítem fallido pide confirmación explícita antes de aplicarse', async () => {
