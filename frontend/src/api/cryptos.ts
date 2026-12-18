@@ -2,6 +2,9 @@ import { api } from './client';
 
 // H1 (spec 022). Espejo de `Crypto` en el backend (`cryptos.service.ts`).
 export interface Crypto {
+  /** Spec 054: cotización vinculada; `null` = sin vincular. */
+  quoteSymbol?: string | null;
+  quoteName?: string | null;
   id: string;
   userId: string;
   exchange: string;

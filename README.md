@@ -55,6 +55,10 @@ npm run dev                 # http://localhost:5173
 npm run test
 ```
 
+## Cotizaciones automáticas
+
+En Patrimonio, cada acción, fondo o cripto puede vincularse con su valor en Yahoo Finance. El backend anota el precio en euros cada día a las 23:30 (hora de Madrid) y hay un botón para hacerlo al momento. No necesita claves ni configuración, solo que el backend tenga salida a internet. A Yahoo solo se envían símbolos, ISIN y el texto buscado. No es una API oficial: puede dejar de funcionar sin aviso (ver `specs/054-cotizaciones-automaticas/`).
+
 ## Despliegue en Raspberry Pi
 
 Guía paso a paso (Docker Compose, arranque automático, actualización automática al hacer `git push` y copias de seguridad diarias) en [`deploy/README.md`](deploy/README.md).

@@ -566,7 +566,9 @@ export class DataImportService {
     }
 
     if (write && toInsert.length > 0) {
-      await executor.insert(entry.table).values(toInsert as never[]);
+      // Spec 054: las filas repetidas por id ya se han filtrado; esto cubre el
+      // índice único de valoraciones automáticas (misma posición y fecha).
+      await executor.insert(entry.table).values(toInsert as never[]).onConflictDoNothing();
     }
     context.add(key, toInsert.map((row) => row.id as string));
 

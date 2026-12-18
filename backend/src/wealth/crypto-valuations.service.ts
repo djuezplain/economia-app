@@ -53,6 +53,7 @@ export class CryptoValuationsService {
       .set({
         ...(dto.pricePerUnit !== undefined && { pricePerUnit: dto.pricePerUnit }),
         ...(dto.date !== undefined && { date: dto.date }),
+        source: 'MANUAL',
         updatedAt: new Date(),
       })
       .where(eq(cryptoValuations.id, id))

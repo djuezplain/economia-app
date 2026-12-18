@@ -2,6 +2,9 @@ import { api } from './client';
 
 // H1 (spec 020). Espejo de `Stock` en el backend (`stocks.service.ts`).
 export interface Stock {
+  /** Spec 054: cotización vinculada; `null` = sin vincular. */
+  quoteSymbol?: string | null;
+  quoteName?: string | null;
   /** Spec 052: indicada a mano desde el informe; `null` = la primera compra o aportación. */
   acquisitionDate?: string | null;
   id: string;

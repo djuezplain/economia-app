@@ -1,3 +1,4 @@
+import { trimPrice } from './trim-price.js';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { desc, eq, inArray } from 'drizzle-orm';
 import { DB } from '../db/db.module.js';
@@ -25,13 +26,14 @@ export class StockValuationsService {
     const ownStocks = await this.db.query.stocks.findMany({ where: eq(stocks.userId, userId), columns: { id: true } });
     if (ownStocks.length === 0) return [];
 
-    return this.db.query.stockValuations.findMany({
+    const rows = await this.db.query.stockValuations.findMany({
       where: inArray(
         stockValuations.stockId,
         ownStocks.map((s) => s.id),
       ),
       orderBy: [desc(stockValuations.date), desc(stockValuations.createdAt)],
     });
+    return rows.map(trimPrice);
   }
 
   /** H3 criterio 5: 404 si `stockId` no es una acción propia. */
@@ -42,7 +44,7 @@ export class StockValuationsService {
       .insert(stockValuations)
       .values({ stockId: dto.stockId, pricePerShare: dto.pricePerShare, date: dto.date })
       .returning();
-    return valuation;
+    return trimPrice(valuation);
   }
 
   async update(userId: string, id: string, dto: UpdateStockValuationDto): Promise<StockValuation> {
@@ -53,11 +55,12 @@ export class StockValuationsService {
       .set({
         ...(dto.pricePerShare !== undefined && { pricePerShare: dto.pricePerShare }),
         ...(dto.date !== undefined && { date: dto.date }),
+        source: 'MANUAL',
         updatedAt: new Date(),
       })
       .where(eq(stockValuations.id, id))
       .returning();
-    return updated;
+    return trimPrice(updated);
   }
 
   async remove(userId: string, id: string): Promise<void> {

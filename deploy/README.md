@@ -298,3 +298,11 @@ ls scheduled-exports/          # una subcarpeta por usuario (su id)
 No hace falta ningún paso adicional en el `.env` — `SCHEDULED_EXPORT_LOCAL_DIR` ya tiene un valor por defecto que coincide con ese volumen. Los ficheros de más de 14 días se purgan solos en cada ejecución (misma retención que `backup.sh`, §6).
 
 Desde la spec 048, cada exportación (descarga, programada o a Drive) es un fichero `economia-app-datos-AAAA-MM-DD.zip` con `datos.json` y los documentos de los tickets en `documentos/`. La purga borra tanto los `.zip` como los `.json` de antes del cambio, y **Importar datos** acepta los dos formatos (solo el `.zip` trae los documentos).
+
+## 12. Cotizaciones automáticas
+
+No hay que configurar nada. La Raspberry necesita salida a internet hacia `query1.finance.yahoo.com`, y estar encendida a las 23:30 (hora de Madrid) para anotar el precio del día. Los fallos de cada valor quedan en los logs del backend:
+
+```bash
+docker compose logs backend | grep -i cotizaci
+```

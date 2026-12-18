@@ -179,7 +179,7 @@ describe('Exportar y eliminar cuenta (e2e) — spec 001 H8', () => {
       expect(res.body.economicData.stocks[0]).toMatchObject({ id: stock.id, stock: 'ACME' });
       expect(res.body.economicData.stockPurchases).toMatchObject([{ stockId: stock.id, shareCount: '10.00000000' }]);
       expect(res.body.economicData.stockSales).toMatchObject([{ stockId: stock.id, shareCount: '2.00000000' }]);
-      expect(res.body.economicData.stockValuations).toMatchObject([{ stockId: stock.id, pricePerShare: '7.00' }]);
+      expect(res.body.economicData.stockValuations).toMatchObject([{ stockId: stock.id, pricePerShare: '7.00000000' }]);
       expect(res.body.economicData.stockDividends).toMatchObject([{ stockId: stock.id, netAmount: '10.00' }]);
     });
     it('incluye las ventas de fondos, solo las propias (spec 050 H2)', async () => {

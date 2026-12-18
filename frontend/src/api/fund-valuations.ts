@@ -3,6 +3,7 @@ import { api } from './client';
 // H3 (spec 021). Espejo de `FundValuation` en el backend (`fund-valuations.service.ts`).
 // `pricePerShare`, no el valor total de la posición — mismo criterio que `StockValuation`.
 export interface FundValuation {
+  source?: 'MANUAL' | 'AUTO';
   id: string;
   fundId: string;
   pricePerShare: string;

@@ -13,6 +13,14 @@ export function formatCurrency(amount: string): string {
   return CURRENCY_FORMATTER.format(parseFloat(amount));
 }
 
+// Spec 054: los precios unitarios pueden tener más de 2 decimales (p. ej. el
+// valor liquidativo de un fondo); los importes siguen con `formatCurrency`.
+const PRICE_FORMATTER = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 8 });
+
+export function formatPrice(price: string): string {
+  return PRICE_FORMATTER.format(parseFloat(price));
+}
+
 const SHORT_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 /** '2026-08-26' → '26 ago'. Manipulación de texto pura, sin pasar por

@@ -1,3 +1,4 @@
+import { trimPrice } from './trim-price.js';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { desc, eq, inArray } from 'drizzle-orm';
 import { DB } from '../db/db.module.js';
@@ -25,13 +26,14 @@ export class FundValuationsService {
     const ownFunds = await this.db.query.funds.findMany({ where: eq(funds.userId, userId), columns: { id: true } });
     if (ownFunds.length === 0) return [];
 
-    return this.db.query.fundValuations.findMany({
+    const rows = await this.db.query.fundValuations.findMany({
       where: inArray(
         fundValuations.fundId,
         ownFunds.map((f) => f.id),
       ),
       orderBy: [desc(fundValuations.date), desc(fundValuations.createdAt)],
     });
+    return rows.map(trimPrice);
   }
 
   /** H3 criterio 5: 404 si `fundId` no es un fondo propio. */
@@ -42,7 +44,7 @@ export class FundValuationsService {
       .insert(fundValuations)
       .values({ fundId: dto.fundId, pricePerShare: dto.pricePerShare, date: dto.date })
       .returning();
-    return valuation;
+    return trimPrice(valuation);
   }
 
   async update(userId: string, id: string, dto: UpdateFundValuationDto): Promise<FundValuation> {
@@ -53,11 +55,12 @@ export class FundValuationsService {
       .set({
         ...(dto.pricePerShare !== undefined && { pricePerShare: dto.pricePerShare }),
         ...(dto.date !== undefined && { date: dto.date }),
+        source: 'MANUAL',
         updatedAt: new Date(),
       })
       .where(eq(fundValuations.id, id))
       .returning();
-    return updated;
+    return trimPrice(updated);
   }
 
   async remove(userId: string, id: string): Promise<void> {

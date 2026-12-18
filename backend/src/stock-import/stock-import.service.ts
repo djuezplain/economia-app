@@ -168,7 +168,7 @@ export class StockImportService {
             .values(saleResult.toImport.map((s) => ({ stockId, shareCount: s.shareCount.toFixed(8), salePrice: s.price.toFixed(8), date: s.date })));
         }
         if (valuationResult.toImport.length > 0) {
-          await executor.insert(stockValuations).values(valuationResult.toImport.map((v) => ({ stockId, pricePerShare: v.price.toFixed(2), date: v.date })));
+          await executor.insert(stockValuations).values(valuationResult.toImport.map((v) => ({ stockId, pricePerShare: v.price.toFixed(8), date: v.date })));
         }
       }
 

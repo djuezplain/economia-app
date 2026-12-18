@@ -18,6 +18,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useAuth } from '../auth/auth-context';
+import { QuoteLink } from '../components/QuoteLink';
+import { RefreshQuotesButton } from '../components/RefreshQuotesButton';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useOpenSectionFromHash } from '../hooks/useOpenSectionFromHash';
 import { createBankAccount, deleteBankAccount, listBankAccounts, updateBankAccount } from '../api/bank-accounts';
@@ -120,7 +122,7 @@ import type { CashHolding, CashHoldingInput } from '../api/cash-holdings';
 import { createCashBalance, deleteCashBalance, listCashBalances, updateCashBalance } from '../api/cash-balances';
 import type { CashBalance, UpdateCashBalanceInput } from '../api/cash-balances';
 import { ApiError } from '../api/client';
-import { formatCurrency, formatDate } from './home-shared';
+import { formatCurrency, formatPrice, formatDate } from './home-shared';
 import {
   isValidCustomRange,
   liquidityRatioSeries,
@@ -3393,6 +3395,14 @@ export function WealthPage() {
         </div>
       )}
 
+      {[...(stockList ?? []), ...(fundList ?? []), ...(cryptoList ?? [])].some((p) => p.quoteSymbol) && (
+        <RefreshQuotesButton
+          onRefreshed={async () => {
+            await Promise.all([reloadValuations(), reloadFundValuations(), reloadCryptoValuations()]);
+          }}
+        />
+      )}
+
       <details className="dashboard-section" id="wealth-cuentas-bancarias">
         <summary>
           <h2>🏦 Cuentas Bancarias</h2>
@@ -3812,7 +3822,7 @@ export function WealthPage() {
                     {lastValuation && (
                       <>
                         {' '}
-                        · Precio actual: {formatCurrency(lastValuation.pricePerShare)}/acción · Última fecha: {lastValuation.date}
+                        · Precio actual: {formatPrice(lastValuation.pricePerShare)}/acción · Última fecha: {lastValuation.date}
                       </>
                     )}
                     {' · Dividendos cobrados: '}
@@ -3839,6 +3849,17 @@ export function WealthPage() {
                       {pendingDeleteStockId === stock.id ? 'Eliminando…' : 'Eliminar'}
                     </button>
                   </div>
+
+                  <QuoteLink
+                    kind="stocks"
+                    positionId={stock.id}
+                    positionName={stock.stock}
+                    quoteSymbol={stock.quoteSymbol}
+                    quoteName={stock.quoteName}
+                    valuations={stockValuations}
+                    held={parseFloat(fifoState.heldShares) > 0}
+                    onChange={reloadStocks}
+                  />
 
                   <details>
                     <summary>Historial de compras ({stockPurchases.length})</summary>
@@ -4060,7 +4081,7 @@ export function WealthPage() {
 
                           return (
                             <li key={valuation.id}>
-                              <span>{valuation.date}</span> <span>{formatCurrency(valuation.pricePerShare)}/acción</span>{' '}
+                              <span>{valuation.date}</span> <span>{formatPrice(valuation.pricePerShare)}/acción</span>{valuation.source === 'AUTO' && ' · auto'}{' '}
                               <button
                                 type="button"
                                 className="btn btn-secondary"
@@ -4828,7 +4849,7 @@ export function WealthPage() {
                     {lastValuation && (
                       <>
                         {' '}
-                        · Precio actual: {formatCurrency(lastValuation.pricePerShare)}/participación · Última fecha: {lastValuation.date}
+                        · Precio actual: {formatPrice(lastValuation.pricePerShare)}/participación · Última fecha: {lastValuation.date}
                       </>
                     )}
                     {' · Dividendos cobrados: '}
@@ -4855,6 +4876,17 @@ export function WealthPage() {
                       {pendingDeleteFundId === fund.id ? 'Eliminando…' : 'Eliminar'}
                     </button>
                   </div>
+
+                  <QuoteLink
+                    kind="funds"
+                    positionId={fund.id}
+                    positionName={fund.fund}
+                    quoteSymbol={fund.quoteSymbol}
+                    quoteName={fund.quoteName}
+                    valuations={fundValuationHistory}
+                    held={parseFloat(fifoState.heldShares) > 0}
+                    onChange={reloadFunds}
+                  />
 
                   <details>
                     <summary>Historial de compras ({fundPurchaseHistory.length})</summary>
@@ -5086,7 +5118,7 @@ export function WealthPage() {
 
                           return (
                             <li key={valuation.id}>
-                              <span>{valuation.date}</span> <span>{formatCurrency(valuation.pricePerShare)}/participación</span>{' '}
+                              <span>{valuation.date}</span> <span>{formatPrice(valuation.pricePerShare)}/participación</span>{valuation.source === 'AUTO' && ' · auto'}{' '}
                               <button
                                 type="button"
                                 className="btn btn-secondary"
@@ -5668,6 +5700,16 @@ export function WealthPage() {
                     </button>
                   </div>
 
+                  <QuoteLink
+                    kind="cryptos"
+                    positionId={crypto.id}
+                    positionName={crypto.crypto}
+                    quoteSymbol={crypto.quoteSymbol}
+                    quoteName={crypto.quoteName}
+                    valuations={cryptoOwnValuations}
+                    onChange={reloadCryptos}
+                  />
+
                   <details>
                     <summary>Historial de compras ({cryptoOwnPurchases.length})</summary>
 
@@ -5899,7 +5941,7 @@ export function WealthPage() {
 
                           return (
                             <li key={valuation.id}>
-                              <span>{valuation.date}</span> <span>{formatCurrency(valuation.pricePerUnit)}/unidad</span>{' '}
+                              <span>{valuation.date}</span> <span>{formatCurrency(valuation.pricePerUnit)}/unidad</span>{valuation.source === 'AUTO' && ' · auto'}{' '}
                               <button
                                 type="button"
                                 className="btn btn-secondary"
