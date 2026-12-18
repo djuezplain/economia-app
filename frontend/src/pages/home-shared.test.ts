@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrency, formatDate, lastDayOfMonth, monthOverMonthChange } from './home-shared';
+import { formatCurrency, formatPrice, formatDate, lastDayOfMonth, monthOverMonthChange } from './home-shared';
 
 // `Intl.NumberFormat` separa la cifra del símbolo de moneda con un espacio
 // de no separación (U+00A0), no un espacio normal — de ahí este helper en
@@ -93,5 +93,12 @@ describe('monthOverMonthChange (spec 045, H3)', () => {
     expect(monthOverMonthChange('100.00', '-200.00')).toBe(150);
     // Balance de -200 € a -300 €: ha bajado.
     expect(monthOverMonthChange('-300.00', '-200.00')).toBe(-50);
+  });
+});
+
+describe('formatPrice (spec 054)', () => {
+  it('muestra como mínimo 2 decimales y conserva los que tenga el precio', () => {
+    expect(formatPrice('28.5')).toMatch(/^28,50\s€$/);
+    expect(formatPrice('61.3779')).toMatch(/^61,3779\s€$/);
   });
 });

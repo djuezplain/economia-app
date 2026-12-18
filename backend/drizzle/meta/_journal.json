@@ -260,6 +260,20 @@
       "when": 1797505247499,
       "tag": "0036_api_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797607707653,
+      "tag": "0037_price_precision",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797607803501,
+      "tag": "0038_quote_links",
+      "breakpoints": true
     }
   ]
 }

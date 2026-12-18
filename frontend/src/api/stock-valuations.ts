@@ -3,6 +3,7 @@ import { api } from './client';
 // H3 (spec 020). Espejo de `StockValuation` en el backend (`stock-valuations.service.ts`).
 // `pricePerShare`, no el valor total de la posición (revisión §3.ter de spec.md).
 export interface StockValuation {
+  source?: 'MANUAL' | 'AUTO';
   id: string;
   stockId: string;
   pricePerShare: string;

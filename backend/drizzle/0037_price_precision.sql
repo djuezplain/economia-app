@@ -1,0 +1,2 @@
+ALTER TABLE "fund_valuations" ALTER COLUMN "price_per_share" SET DATA TYPE numeric(18, 8);--> statement-breakpoint
+ALTER TABLE "stock_valuations" ALTER COLUMN "price_per_share" SET DATA TYPE numeric(18, 8);

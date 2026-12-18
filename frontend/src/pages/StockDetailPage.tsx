@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useAuth } from '../auth/auth-context';
+import { QuoteLink } from '../components/QuoteLink';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { listStocks } from '../api/stocks';
 import { createStockPurchase, deleteStockPurchase, listStockPurchases, updateStockPurchase } from '../api/stock-purchases';
@@ -20,7 +21,7 @@ import type { StockValuation } from '../api/stock-valuations';
 import type { StockDividend } from '../api/stock-dividends';
 import { ApiError } from '../api/client';
 import { CHART_AXIS_PROPS, CHART_GRID_PROPS, CHART_LINE_PROPS, CHART_TOOLTIP_PROPS } from '../components/chart-theme';
-import { formatCurrency } from './home-shared';
+import { formatCurrency, formatPrice } from './home-shared';
 import { stocksTotal } from './stock-shared';
 import { stockDetailStats, stockOperationsTimeline, stockRealizedGainLossByYear } from './stock-detail.calculations';
 import type { StockOperation } from './stock-detail.calculations';
@@ -124,6 +125,9 @@ export function StockDetailPage() {
     };
   }, [isAuthenticated, isOnline]);
 
+  async function reloadStocks() {
+    setStocks(await listStocks());
+  }
   async function reloadPurchases() {
     setPurchases(await listStockPurchases());
   }
@@ -396,6 +400,17 @@ export function StockDetailPage() {
               </button>
             </div>
           </div>
+
+          <QuoteLink
+            kind="stocks"
+            positionId={stock.id}
+            positionName={stock.stock}
+            quoteSymbol={stock.quoteSymbol}
+            quoteName={stock.quoteName}
+            valuations={(valuations ?? []).filter((v) => v.stockId === stock.id)}
+            held={stats !== null && parseFloat(stats.heldShares) > 0}
+            onChange={reloadStocks}
+          />
 
           <div className="comparison-grid">
             <div className="card elev-sm">
@@ -750,7 +765,7 @@ export function StockDetailPage() {
                           </>
                         )}
                         {op.kind === 'dividend' && `Bruto: ${formatCurrency(op.grossAmount)}`}
-                        {op.kind === 'valuation' && `${formatCurrency(op.pricePerShare)}/acción`}
+                        {op.kind === 'valuation' && `${formatPrice(op.pricePerShare)}/acción${op.source === 'AUTO' ? ' · auto' : ''}`}
                       </td>
                       <td>
                         {op.kind === 'purchase' && formatCurrency(op.amount)}

@@ -2,6 +2,7 @@ import { api } from './client';
 
 // H3 (spec 022). Espejo de `CryptoValuation` en el backend (`crypto-valuations.service.ts`).
 export interface CryptoValuation {
+  source?: 'MANUAL' | 'AUTO';
   id: string;
   cryptoId: string;
   pricePerUnit: string;

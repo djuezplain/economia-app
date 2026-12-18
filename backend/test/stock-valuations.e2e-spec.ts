@@ -146,7 +146,38 @@ describe('Historial de valoraciones de acciones (e2e) — spec 020 H3', () => {
     });
   });
 
+  describe('precisión del precio (spec 054)', () => {
+    it('admite 4 decimales y no devuelve ceros sobrantes', async () => {
+      const owner = await createUser('propietario@example.com');
+      const stock = await createStock(owner.id, 'BBVA', 'Inditex');
+      const token = await login('propietario@example.com');
+
+      for (const [sent, date] of [['61.3779', '2026-09-02'], ['28.5', '2026-09-01']]) {
+        await request(app.getHttpServer())
+          .post('/stock-valuations')
+          .set('Authorization', auth(token))
+          .send({ stockId: stock.id, pricePerShare: sent, date })
+          .expect(201);
+      }
+
+      const res = await request(app.getHttpServer()).get('/stock-valuations').set('Authorization', auth(token)).expect(200);
+      expect(res.body.map((v: { pricePerShare: string }) => v.pricePerShare)).toEqual(['61.3779', '28.50']);
+    });
+  });
+
   describe('PATCH /stock-valuations/:id', () => {
+    it('editar una valoración automática la pasa a manual, y el cliente no puede fijar el origen (spec 054)', async () => {
+      const owner = await createUser('propietario@example.com');
+      const stock = await createStock(owner.id, 'BBVA', 'Inditex');
+      const [valuation] = await db.insert(stockValuations).values({ stockId: stock.id, pricePerShare: '320.00', date: '2026-08-01', source: 'AUTO' }).returning();
+      const token = await login('propietario@example.com');
+      const patch = (body: object) => request(app.getHttpServer()).patch(`/stock-valuations/${valuation.id}`).set('Authorization', auth(token)).send(body);
+
+      await patch({ source: 'AUTO' }).expect(400);
+      const res = await patch({ pricePerShare: '321.00' }).expect(200);
+      expect(res.body.source).toBe('MANUAL');
+    });
+
     it('edita valoración y fecha', async () => {
       const user = await createUser('editar@example.com');
       const stock = await createStock(user.id, 'BBVA', 'Inditex');

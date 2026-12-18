@@ -34,6 +34,7 @@ import {
   shoppingListItems,
   supermarkets,
   stockPurchases,
+  stockValuations,
   stocks,
   transactions,
   users,
@@ -273,6 +274,33 @@ describe('Importar datos (e2e) — spec 032 H2', () => {
 
     const remainingTransactions = await db.select().from(transactions).where(eq(transactions.userId, user.id));
     expect(remainingTransactions).toHaveLength(0);
+  });
+
+  describe('cotizaciones automáticas (spec 054)', () => {
+    it('conserva el vínculo y el origen, y una copia sin esos campos se importa como sin vincular y manual', async () => {
+      await createUser('destino@example.com');
+      const token = await login('destino@example.com');
+      const linkedId = randomUUID();
+      const oldId = randomUUID();
+      const now = new Date().toISOString();
+      const file = buildFile({
+        stocks: [
+          { id: linkedId, custodyBank: 'BBVA', stock: 'Inditex', quoteSymbol: 'ITX.MC', quoteName: 'Inditex SA', createdAt: now, updatedAt: now },
+          { id: oldId, custodyBank: 'BBVA', stock: 'Antigua', createdAt: now, updatedAt: now },
+        ],
+        stockValuations: [
+          { id: randomUUID(), stockId: linkedId, pricePerShare: '50.12340000', date: '2026-12-01', source: 'AUTO', createdAt: now, updatedAt: now },
+          { id: randomUUID(), stockId: oldId, pricePerShare: '10.00', date: '2026-12-01', createdAt: now, updatedAt: now },
+        ],
+      });
+
+      await attach('/data-import/confirm', token, file).expect(201);
+
+      expect(await db.query.stocks.findFirst({ where: eq(stocks.id, linkedId) })).toMatchObject({ quoteSymbol: 'ITX.MC', quoteName: 'Inditex SA' });
+      expect(await db.query.stocks.findFirst({ where: eq(stocks.id, oldId) })).toMatchObject({ quoteSymbol: null });
+      expect(await db.query.stockValuations.findFirst({ where: eq(stockValuations.stockId, linkedId) })).toMatchObject({ source: 'AUTO' });
+      expect(await db.query.stockValuations.findFirst({ where: eq(stockValuations.stockId, oldId) })).toMatchObject({ source: 'MANUAL' });
+    });
   });
 
   describe('movimientos recurrentes (spec 047)', () => {

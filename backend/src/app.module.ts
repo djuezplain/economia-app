@@ -14,6 +14,7 @@ import { TransactionsModule } from './transactions/transactions.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { ImportModule } from './import/import.module.js';
 import { GoalsModule } from './goals/goals.module.js';
+import { QuotesModule } from './quotes/quotes.module.js';
 import { WealthModule } from './wealth/wealth.module.js';
 import { DataImportModule } from './data-import/data-import.module.js';
 import { GoogleDriveModule } from './google-drive/google-drive.module.js';
@@ -41,6 +42,7 @@ import { RecurringTransactionsModule } from './recurring-transactions/recurring-
     ImportModule,
     GoalsModule,
     WealthModule,
+    QuotesModule,
     DataImportModule,
     GoogleDriveModule,
     StockImportModule,

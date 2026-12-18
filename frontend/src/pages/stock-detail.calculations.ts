@@ -14,7 +14,7 @@ export type StockOperation =
   | { kind: 'purchase'; id: string; date: string; createdAt: string; shareCount: string; price: string; amount: string }
   | { kind: 'sale'; id: string; date: string; createdAt: string; shareCount: string; price: string; amount: string; realizedGainLoss: string }
   | { kind: 'dividend'; id: string; date: string; createdAt: string; netAmount: string; grossAmount: string }
-  | { kind: 'valuation'; id: string; date: string; createdAt: string; pricePerShare: string };
+  | { kind: 'valuation'; id: string; date: string; createdAt: string; pricePerShare: string; source?: 'MANUAL' | 'AUTO' };
 
 /** Historial unificado de todas las operaciones de una posición (compras, ventas,
  *  dividendos y valoraciones) para la tabla de "Operaciones" de la página de detalle —
@@ -63,6 +63,7 @@ export function stockOperationsTimeline(
       date: v.date,
       createdAt: v.createdAt,
       pricePerShare: v.pricePerShare,
+      source: v.source,
     })),
   ];
 

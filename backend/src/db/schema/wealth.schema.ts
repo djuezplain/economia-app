@@ -1,5 +1,5 @@
-import { pgTable, uuid, varchar, numeric, date, timestamp, index } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { pgTable, uuid, varchar, numeric, date, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { relations, sql } from 'drizzle-orm';
 import { users } from './auth.schema.js';
 
 // --- Tables ----------------------------------------------------------------
@@ -73,6 +73,9 @@ export const stocks = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     custodyBank: varchar('custody_bank', { length: 100 }).notNull(),
     stock: varchar('stock', { length: 150 }).notNull(),
+    // Spec 054: cotización vinculada en la fuente de precios; `null` = sin vincular.
+    quoteSymbol: varchar('quote_symbol', { length: 32 }),
+    quoteName: varchar('quote_name', { length: 200 }),
     // Spec 052 H6: fecha de adquisición indicada a mano; `null` = la de la primera compra.
     acquisitionDate: date('acquisition_date'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -154,12 +157,14 @@ export const stockValuations = pgTable(
     // `totalShares`, `wealth.calculations.ts`), nunca se guarda, igual que
     // `purchaseValue`. A diferencia de `bankAccountBalances.euros`, siempre
     // positivo — `IsMoneyAmount`, no `IsSignedMoneyAmount`.
-    pricePerShare: numeric('price_per_share', { precision: 12, scale: 2 }).notNull(),
+    pricePerShare: numeric('price_per_share', { precision: 18, scale: 8 }).notNull(),
     date: date('date').notNull(),
+    // Spec 054: `AUTO` si la anotó la app; al editarla pasa a `MANUAL`.
+    source: varchar('source', { length: 6 }).$type<'MANUAL' | 'AUTO'>().notNull().default('MANUAL'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('stock_valuations_stock_date_idx').on(table.stockId, table.date)],
+  (table) => [index('stock_valuations_stock_date_idx').on(table.stockId, table.date), uniqueIndex('stock_valuations_auto_uq').on(table.stockId, table.date).where(sql`source = 'AUTO'`)],
 );
 
 /**
@@ -207,6 +212,9 @@ export const funds = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     custodyBank: varchar('custody_bank', { length: 100 }).notNull(),
     fund: varchar('fund', { length: 150 }).notNull(),
+    // Spec 054: cotización vinculada en la fuente de precios; `null` = sin vincular.
+    quoteSymbol: varchar('quote_symbol', { length: 32 }),
+    quoteName: varchar('quote_name', { length: 200 }),
     // Spec 052 H6: fecha de adquisición indicada a mano; `null` = la de la primera compra.
     acquisitionDate: date('acquisition_date'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -256,12 +264,14 @@ export const fundValuations = pgTable(
     // — el valor total se calcula (precio × `totalShares`,
     // `wealth.calculations.ts`), nunca se guarda. Siempre positivo —
     // `IsMoneyAmount`, no `IsSignedMoneyAmount`.
-    pricePerShare: numeric('price_per_share', { precision: 12, scale: 2 }).notNull(),
+    pricePerShare: numeric('price_per_share', { precision: 18, scale: 8 }).notNull(),
     date: date('date').notNull(),
+    // Spec 054: `AUTO` si la anotó la app; al editarla pasa a `MANUAL`.
+    source: varchar('source', { length: 6 }).$type<'MANUAL' | 'AUTO'>().notNull().default('MANUAL'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('fund_valuations_fund_date_idx').on(table.fundId, table.date)],
+  (table) => [index('fund_valuations_fund_date_idx').on(table.fundId, table.date), uniqueIndex('fund_valuations_auto_uq').on(table.fundId, table.date).where(sql`source = 'AUTO'`)],
 );
 
 /**
@@ -324,6 +334,9 @@ export const cryptos = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     exchange: varchar('exchange', { length: 100 }).notNull(),
     crypto: varchar('crypto', { length: 150 }).notNull(),
+    // Spec 054: cotización vinculada en la fuente de precios; `null` = sin vincular.
+    quoteSymbol: varchar('quote_symbol', { length: 32 }),
+    quoteName: varchar('quote_name', { length: 200 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -378,10 +391,12 @@ export const cryptoValuations = pgTable(
     // con Diego, spec.md §3).
     pricePerUnit: numeric('price_per_unit', { precision: 18, scale: 8 }).notNull(),
     date: date('date').notNull(),
+    // Spec 054: `AUTO` si la anotó la app; al editarla pasa a `MANUAL`.
+    source: varchar('source', { length: 6 }).$type<'MANUAL' | 'AUTO'>().notNull().default('MANUAL'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('crypto_valuations_crypto_date_idx').on(table.cryptoId, table.date)],
+  (table) => [index('crypto_valuations_crypto_date_idx').on(table.cryptoId, table.date), uniqueIndex('crypto_valuations_auto_uq').on(table.cryptoId, table.date).where(sql`source = 'AUTO'`)],
 );
 
 /**
