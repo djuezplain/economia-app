@@ -252,9 +252,8 @@ describe('RegisterMovementPage', () => {
     const updateSpy = vi.spyOn(transactionsApi, 'updateTransaction');
 
     renderPage('/movements/register/tx-1');
-    await screen.findByRole('heading', { name: 'Editar movimiento' });
-
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar edición' }));
+    // El título ya se pinta mientras carga: hay que esperar al botón, no a él.
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar edición' }));
 
     expect(await screen.findByText('Página de movimientos (destino de la navegación)')).toBeInTheDocument();
     expect(updateSpy).not.toHaveBeenCalled();
