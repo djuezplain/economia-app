@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
 import { useSyncQueue } from '../hooks/useSyncQueue';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
 import { SyncStatusPanel } from './SyncStatusPanel';
 
 // Spec 008 (rediseño Broadsheet), plan.md §5, y petición de Diego (icono
@@ -23,69 +25,69 @@ import { SyncStatusPanel } from './SyncStatusPanel';
 // hacer clic en la entrada principal (petición de Diego, ver `expandedItem`
 // más abajo).
 const NAV_ITEMS = [
-  { to: '/', end: true, label: 'Inicio', icon: '🏠' },
-  { to: '/categories', end: false, label: 'Categorías', icon: '🏷️' },
+  { to: '/', end: true, label: 'Inicio', icon: 'home' },
+  { to: '/categories', end: false, label: 'Categorías', icon: 'tag' },
   {
     to: '/movements',
     end: false,
     label: 'Ingresos y gastos',
-    icon: '💳',
+    icon: 'card',
     children: [
-      { to: '/movements', end: true, label: 'Movimientos', icon: '📋' },
-      { to: '/movements/summary', end: false, label: 'Resumen', icon: '📈' },
-      { to: '/movements/register', end: false, label: 'Registrar', icon: '➕' },
+      { to: '/movements', end: true, label: 'Movimientos', icon: 'list' },
+      { to: '/movements/summary', end: false, label: 'Resumen', icon: 'trend' },
+      { to: '/movements/register', end: false, label: 'Registrar', icon: 'plus' },
     ],
   },
-  { to: '/calendar', end: false, label: 'Calendario', icon: '📅' },
-  { to: '/recurring', end: false, label: 'Recurrentes', icon: '🔁' },
+  { to: '/calendar', end: false, label: 'Calendario', icon: 'calendar' },
+  { to: '/recurring', end: false, label: 'Recurrentes', icon: 'repeat' },
   {
     to: '/dashboard',
     end: false,
     label: 'Dashboard',
-    icon: '📊',
+    icon: 'chart',
     children: [
-      { to: '/dashboard#dashboard-comparativa-temporal', end: false, label: 'Comparativa temporal', icon: '⚖️' },
-      { to: '/dashboard#dashboard-categorias-periodo', end: false, label: 'Categorías por periodo', icon: '🗂️' },
-      { to: '/dashboard#dashboard-analisis-estacional', end: false, label: 'Análisis estacional', icon: '🌦️' },
-      { to: '/dashboard#dashboard-resumen-mes', end: false, label: 'Resumen del mes', icon: '🗓️' },
-      { to: '/dashboard#dashboard-vista-anual', end: false, label: 'Vista anual', icon: '📈' },
+      { to: '/dashboard#dashboard-comparativa-temporal', end: false, label: 'Comparativa temporal', icon: 'scale' },
+      { to: '/dashboard#dashboard-categorias-periodo', end: false, label: 'Categorías por periodo', icon: 'folder' },
+      { to: '/dashboard#dashboard-analisis-estacional', end: false, label: 'Análisis estacional', icon: 'season' },
+      { to: '/dashboard#dashboard-resumen-mes', end: false, label: 'Resumen del mes', icon: 'calendar' },
+      { to: '/dashboard#dashboard-vista-anual', end: false, label: 'Vista anual', icon: 'trend' },
     ],
   },
   {
     to: '/patrimonio',
     end: false,
     label: 'Resumen Patrimonio',
-    icon: '💰',
+    icon: 'wallet',
     children: [
-      { to: '/patrimonio#wealth-cuentas-bancarias', end: false, label: 'Cuentas Bancarias', icon: '🏦' },
-      { to: '/patrimonio#wealth-acciones', end: false, label: 'Acciones', icon: '📈' },
-      { to: '/patrimonio#wealth-acciones-impuestos', end: false, label: 'Cálculo de impuestos', icon: '🧮' },
-      { to: '/patrimonio#wealth-fondos-inversion', end: false, label: 'Fondos Inversión', icon: '💹' },
-      { to: '/patrimonio#wealth-cripto', end: false, label: 'Cripto', icon: '🪙' },
-      { to: '/patrimonio#wealth-vehiculos', end: false, label: 'Vehículos', icon: '🚗' },
-      { to: '/patrimonio#wealth-fondo-pensiones', end: false, label: 'Fondo Pensiones', icon: '👴' },
-      { to: '/patrimonio#wealth-efectivo', end: false, label: 'Efectivo', icon: '💵' },
+      { to: '/patrimonio#wealth-cuentas-bancarias', end: false, label: 'Cuentas Bancarias', icon: 'bank' },
+      { to: '/patrimonio#wealth-acciones', end: false, label: 'Acciones', icon: 'trend' },
+      { to: '/patrimonio#wealth-acciones-impuestos', end: false, label: 'Cálculo de impuestos', icon: 'calculator' },
+      { to: '/patrimonio#wealth-fondos-inversion', end: false, label: 'Fondos Inversión', icon: 'trend' },
+      { to: '/patrimonio#wealth-cripto', end: false, label: 'Cripto', icon: 'coins' },
+      { to: '/patrimonio#wealth-vehiculos', end: false, label: 'Vehículos', icon: 'car' },
+      { to: '/patrimonio#wealth-fondo-pensiones', end: false, label: 'Fondo Pensiones', icon: 'pension' },
+      { to: '/patrimonio#wealth-efectivo', end: false, label: 'Efectivo', icon: 'cash' },
     ],
   },
   {
     to: '/tickets',
     end: false,
     label: 'Tickets y facturas',
-    icon: '🧾',
+    icon: 'receipt',
     children: [
-      { to: '/tickets/importar', end: true, label: 'Importar ticket', icon: '📷' },
-      { to: '/tickets', end: true, label: 'Historial', icon: '📋' },
-      { to: '/tickets/productos', end: false, label: 'Productos', icon: '⚖️' },
-      { to: '/tickets/cesta', end: false, label: 'Cesta de la compra', icon: '🛒' },
-      { to: '/tickets/etiquetas', end: false, label: 'Etiquetas', icon: '🏷️' },
+      { to: '/tickets/importar', end: true, label: 'Importar ticket', icon: 'camera' },
+      { to: '/tickets', end: true, label: 'Historial', icon: 'list' },
+      { to: '/tickets/productos', end: false, label: 'Productos', icon: 'scale' },
+      { to: '/tickets/cesta', end: false, label: 'Cesta de la compra', icon: 'cart' },
+      { to: '/tickets/etiquetas', end: false, label: 'Etiquetas', icon: 'tag' },
     ],
   },
-  { to: '/informe', end: false, label: 'Informe asesor', icon: '📄' },
-  { to: '/import', end: false, label: 'Importar Excel', icon: '📥' },
-  { to: '/goals', end: false, label: 'Objetivos y presupuestos', icon: '🎯' },
-  { to: '/backup', end: false, label: 'Copia de seguridad', icon: '🗄️' },
-  { to: '/profile', end: false, label: 'Tu perfil', icon: '👤' },
-  { to: '/sessions', end: false, label: 'Dispositivos y sesiones', icon: '🔐' },
+  { to: '/informe', end: false, label: 'Informe asesor', icon: 'file' },
+  { to: '/import', end: false, label: 'Importar Excel', icon: 'download' },
+  { to: '/goals', end: false, label: 'Objetivos y presupuestos', icon: 'target' },
+  { to: '/backup', end: false, label: 'Copia de seguridad', icon: 'archive' },
+  { to: '/profile', end: false, label: 'Tu perfil', icon: 'user' },
+  { to: '/sessions', end: false, label: 'Dispositivos y sesiones', icon: 'lock' },
 ] as const;
 
 /**
@@ -105,7 +107,7 @@ function SidebarSubLink({
   to: string;
   end: boolean;
   label: string;
-  icon: string;
+  icon: IconName;
   onNavigate: () => void;
 }) {
   const location = useLocation();
@@ -119,7 +121,7 @@ function SidebarSubLink({
   return (
     <Link to={to} className="nav-sublink" aria-current={isActive ? 'page' : undefined} onClick={onNavigate}>
       <span className="nav-icon" aria-hidden="true">
-        {icon}
+        <Icon name={icon} />
       </span>{' '}
       {label}
     </Link>
@@ -138,11 +140,11 @@ function SidebarSubLink({
 // captura de referencia — es la entrada que recibe el efecto de icono
 // elevado al estar activa (ver `.bottom-nav-icon` en index.css).
 const BOTTOM_NAV_ITEMS = [
-  { to: '/', end: true, label: 'Inicio', srLabel: 'Inicio (acceso rápido)', icon: '🏠' },
-  { to: '/movements', end: false, label: 'Movimientos', srLabel: 'Movimientos (acceso rápido)', icon: '💳' },
-  { to: '/patrimonio', end: false, label: 'Patrimonio', srLabel: 'Patrimonio (acceso rápido)', icon: '💰' },
-  { to: '/dashboard', end: false, label: 'Dashboard', srLabel: 'Dashboard (acceso rápido)', icon: '📊' },
-  { to: '/profile', end: false, label: 'Perfil', srLabel: 'Perfil (acceso rápido)', icon: '👤' },
+  { to: '/', end: true, label: 'Inicio', srLabel: 'Inicio (acceso rápido)', icon: 'home' },
+  { to: '/movements', end: false, label: 'Movimientos', srLabel: 'Movimientos (acceso rápido)', icon: 'card' },
+  { to: '/patrimonio', end: false, label: 'Patrimonio', srLabel: 'Patrimonio (acceso rápido)', icon: 'wallet' },
+  { to: '/dashboard', end: false, label: 'Dashboard', srLabel: 'Dashboard (acceso rápido)', icon: 'chart' },
+  { to: '/profile', end: false, label: 'Perfil', srLabel: 'Perfil (acceso rápido)', icon: 'user' },
 ] as const;
 
 /**
@@ -155,6 +157,7 @@ const BOTTOM_NAV_ITEMS = [
  * vuelve a montar todo el árbol de React, tal como pide spec.md §4.
  */
 export function AppLayout() {
+  const { pathname } = useLocation();
   const { isAuthenticated, isLoading, isOffline, logout } = useAuth();
   const [isCollapsed,setIsCollapsed] = useState(false);
   // Petición de Diego: las subsecciones solo se muestran al hacer clic en la
@@ -284,6 +287,7 @@ export function AppLayout() {
         <button
           type="button"
           id="app-mobile-menu-toggle"
+          className="btn btn-secondary"
           ref={toggleButtonRef}
           aria-expanded={isMobileMenuOpen}
           aria-controls="app-sidebar"
@@ -306,9 +310,9 @@ export function AppLayout() {
               de `isCollapsed`. */}
           <p id="app-sidebar-brand">
             <span id="app-sidebar-logo" aria-hidden="true">
-              L
+              M
             </span>
-            <span>Ledger</span>
+            <span>Mi Economía</span>
           </p>
           <button
             type="button"
@@ -339,7 +343,7 @@ export function AppLayout() {
                     {...collapsedLabel(label)}
                   >
                     <span className="nav-icon" aria-hidden="true">
-                      {icon}
+                      <Icon name={icon} />
                     </span>{' '}
                     <span className={isCollapsed ? 'sr-only' : undefined}>{label}</span>
                     {!isCollapsed && children && (
@@ -372,7 +376,7 @@ export function AppLayout() {
             <li>
               <button type="button" className="btn btn-secondary" onClick={handleLogoutClick} {...collapsedLabel('Cerrar sesión')}>
                 <span className="nav-icon" aria-hidden="true">
-                  🚪
+                  <Icon name="logout" />
                 </span>{' '}
                 <span className={isCollapsed ? 'sr-only' : undefined}>Cerrar sesión</span>
               </button>
@@ -402,15 +406,17 @@ export function AppLayout() {
             {BOTTOM_NAV_ITEMS.map(({ to, end, label, srLabel, icon }) => (
               <NavLink key={to} to={to} end={end} aria-label={srLabel}>
                 <span className="bottom-nav-icon" aria-hidden="true">
-                  {icon}
+                  <Icon name={icon} />
                 </span>
                 {label}
               </NavLink>
             ))}
           </nav>
-          <Link id="app-fab" to="/movements/register" aria-label="Registrar movimiento">
-            +
-          </Link>
+          {!pathname.startsWith('/movements/register') && (
+            <Link id="app-fab" to="/movements/register" aria-label="Registrar movimiento">
+              +
+            </Link>
+          )}
         </>
       )}
     </div>

@@ -168,6 +168,15 @@ function buildEmptyYearSummary(): YearSummary {
   };
 }
 
+// Cifra de una tarjeta de resumen, localizada por su etiqueta.
+function cardValue(label: string) {
+  return screen.getByText(label, { selector: '.card-kicker' }).nextElementSibling?.textContent?.replace('\u00a0%', ' %');
+}
+
+async function findCardValue(label: string) {
+  return (await screen.findByText(label, { selector: '.card-kicker' })).nextElementSibling?.textContent?.replace('\u00a0%', ' %');
+}
+
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -225,11 +234,11 @@ describe('DashboardPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Ingresos: 2000.00')).toBeInTheDocument();
-    expect(screen.getByText('Gastos: 350.00')).toBeInTheDocument();
-    expect(screen.getByText('Ahorro: 1650.00')).toBeInTheDocument();
-    expect(screen.getByText('% de ahorro: 82.50%')).toBeInTheDocument();
-    expect(screen.getByText('Ingreso medio/día: 71.43')).toBeInTheDocument();
+    expect(await findCardValue('Ingresos')).toBe(formatCurrency('2000.00'));
+    expect(cardValue('Gastos')).toBe(formatCurrency('350.00'));
+    expect(cardValue('Ahorro')).toBe(formatCurrency('1650.00'));
+    expect(cardValue('% de ahorro')).toBe('82,50 %');
+    expect(cardValue('Ingreso medio/día')).toBe(formatCurrency('71.43'));
 
     // Spec 010 (rediseño editorial), T6: la tabla se sustituyó por una lista
     // con barra de progreso — cada barra expone su nombre accesible y % vía
@@ -259,7 +268,7 @@ describe('DashboardPage', () => {
     renderPage();
 
     expect(await screen.findByText('Sin gastos en este mes.')).toBeInTheDocument();
-    expect(screen.getByText('% de ahorro: sin datos')).toBeInTheDocument();
+    expect(cardValue('% de ahorro')).toBe('sin datos');
     // La propia lista `#dashboard-category-list` no se renderiza sin gastos —
     // no se comprueba la ausencia global de `role="progressbar"` porque spec
     // 014 (Análisis estacional) tiene las suyas propias en otra sección.
@@ -277,16 +286,16 @@ describe('DashboardPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Ingresos totales: 4100.00')).toBeInTheDocument();
-    expect(screen.getByText('Gastos totales: 700.00')).toBeInTheDocument();
-    expect(screen.getByText('Ahorro total: 3400.00')).toBeInTheDocument();
-    expect(screen.getByText('% de ahorro global: 82.93%')).toBeInTheDocument();
+    expect(await findCardValue('Ingresos totales')).toBe(formatCurrency('4100.00'));
+    expect(cardValue('Gastos totales')).toBe(formatCurrency('700.00'));
+    expect(cardValue('Ahorro total')).toBe(formatCurrency('3400.00'));
+    expect(cardValue('% de ahorro global')).toBe('82,93 %');
 
     const table = screen.getByRole('table', { name: 'Evolución mensual (tabla)' });
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(12);
     expect(within(rows[0]).getByText('2026-01')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('2000.00')).toBeInTheDocument();
+    expect(within(rows[0]).getByText(formatCurrency('2000.00').replace('\u00a0', ' '))).toBeInTheDocument();
   });
 
   it('H2 criterio 4 (spec 007): año sin ingresos ni gastos muestra el aviso, sin dejar de mostrar el gráfico ni la tabla', async () => {
@@ -316,7 +325,7 @@ describe('DashboardPage', () => {
 
     renderPage();
 
-    await screen.findByText('Ingresos totales: 4100.00');
+    await findCardValue('Ingresos totales');
     expect(screen.queryByText(/Sin movimientos registrados en/)).not.toBeInTheDocument();
   });
 
@@ -330,7 +339,7 @@ describe('DashboardPage', () => {
     vi.spyOn(dashboardApi, 'getSeasonal').mockResolvedValue(SEASONAL_SUMMARY_EXPENSE);
 
     renderPage();
-    await screen.findByText('Ingresos: 2000.00');
+    await findCardValue('Ingresos');
 
     // spec 013 añadió un botón de periodo "Mes" (la comparativa temporal) con el mismo
     // texto que esta etiqueta — se filtra por tipo de campo para no ambigüar la consulta.
@@ -351,7 +360,7 @@ describe('DashboardPage', () => {
     vi.spyOn(dashboardApi, 'getSeasonal').mockResolvedValue(SEASONAL_SUMMARY_EXPENSE);
 
     renderPage();
-    await screen.findByText('Ingresos totales: 4100.00');
+    await findCardValue('Ingresos totales');
 
     // spec 013 añadió un botón de periodo "Año" (la comparativa temporal) con el mismo
     // texto que esta etiqueta — se filtra por tipo de campo para no ambigüar la consulta.
@@ -422,8 +431,8 @@ describe('DashboardPage', () => {
       expect(section.getByText('Anterior: 2')).toBeInTheDocument();
       expect(section.getByText(eur('400.00'))).toBeInTheDocument();
       expect(section.getByText(`Anterior: ${eur('200.00')}`)).toBeInTheDocument();
-      expect(section.getAllByText('↑ 100.00%')).toHaveLength(3);
-      expect(section.getByText(/Has gastado un 100\.00% más que en el periodo anterior/)).toBeInTheDocument();
+      expect(section.getAllByText('↑ 100,00 %')).toHaveLength(3);
+      expect(section.getByText(/Has gastado un 100,00 % más que en el periodo anterior/)).toBeInTheDocument();
     });
 
     it('sin movimientos en el periodo anterior, muestra "sin datos" en vez de un % erróneo', async () => {
@@ -516,7 +525,7 @@ describe('DashboardPage', () => {
       // gastos; Otoño el menor (10.00) → mejor.
       expect(section.getByText('Peor')).toBeInTheDocument();
       expect(section.getByText('Mejor')).toBeInTheDocument();
-      expect(section.getByText(`En Verano gastas ${eur('290.00')} más que en Otoño (2900.00% más).`)).toBeInTheDocument();
+      expect(section.getByText(`En Verano gastas ${eur('290.00')} más que en Otoño (2900,00 % más).`)).toBeInTheDocument();
     });
 
     it('sin comparación posible, muestra un aviso en vez de un texto con cifras inventadas', async () => {
@@ -598,7 +607,7 @@ describe('DashboardPage', () => {
 
       const section = within(categorySection());
       expect(section.getByText('Comida')).toBeInTheDocument();
-      expect(section.getByText('↑ 100.00%')).toBeInTheDocument();
+      expect(section.getByText('↑ 100,00 %')).toBeInTheDocument();
       expect(section.getByText('Transporte')).toBeInTheDocument();
       expect(section.getByText(eur('30.00'))).toBeInTheDocument();
       // Transporte no tenía movimientos en julio (previousTotal "0.00") — se

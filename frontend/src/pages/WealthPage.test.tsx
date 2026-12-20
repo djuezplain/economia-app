@@ -741,8 +741,8 @@ describe('WealthPage', () => {
       expect(within(list).getByText(/10.00000000 acciones en cartera · Coste total/)).toHaveTextContent(
         'Precio actual: 35,00 €/acción · Última fecha: 2026-09-04',
       );
-      // Coste total 300,00 € (10 × 30,00 €), valor actual 350,00 € → +16.67% de ganancia, en verde.
-      const gainLossEl = within(list).getByText('+16.67%');
+      // Coste total 300,00 € (10 × 30,00 €), valor actual 350,00 € → +16,67 % de ganancia, en verde.
+      const gainLossEl = within(list).getByText('+16,67 %');
       expect(gainLossEl).toHaveStyle({ color: 'var(--status-green)' });
 
       const purchaseHistory = within(list).getByRole('list', { name: 'Historial de compras de Inditex · BBVA' });
@@ -764,8 +764,8 @@ describe('WealthPage', () => {
       renderPage();
 
       const list = await screen.findByRole('list', { name: 'Tus acciones abiertas' });
-      // Coste total 300,00 € (10 × 30,00 €), valor actual 240,00 € (10 × 24,00 €) → -20.00%, en rojo.
-      const gainLossEl = within(list).getByText('-20.00%');
+      // Coste total 300,00 € (10 × 30,00 €), valor actual 240,00 € (10 × 24,00 €) → -20,00 %, en rojo.
+      const gainLossEl = within(list).getByText('-20,00 %');
       expect(gainLossEl).toHaveStyle({ color: 'var(--status-red)' });
     });
 
@@ -1147,8 +1147,8 @@ describe('WealthPage', () => {
       expect(within(list).getByText(/10.00000000 participaciones en cartera · Coste total/)).toHaveTextContent(
         'Precio actual: 20,00 €/participación · Última fecha: 2026-09-04',
       );
-      // Coste total 300,00 € (10 × 30,00 €), valor actual 200,00 € → -33.33% de pérdida, en rojo.
-      const gainLossEl = within(list).getByText('-33.33%');
+      // Coste total 300,00 € (10 × 30,00 €), valor actual 200,00 € → -33,33 % de pérdida, en rojo.
+      const gainLossEl = within(list).getByText('-33,33 %');
       expect(gainLossEl).toHaveStyle({ color: 'var(--status-red)' });
 
       const purchaseHistory = within(list).getByRole('list', { name: 'Historial de compras de Vanguard Global Stock Index · MyInvestor' });
@@ -1172,8 +1172,8 @@ describe('WealthPage', () => {
       renderPage();
 
       const list = await screen.findByRole('list', { name: 'Tus fondos de inversión abiertos' });
-      // Coste total 300,00 € (10 × 30,00 €), valor actual 360,00 € (10 × 36,00 €) → +20.00%, en verde.
-      const gainLossEl = within(list).getByText('+20.00%');
+      // Coste total 300,00 € (10 × 30,00 €), valor actual 360,00 € (10 × 36,00 €) → +20,00 %, en verde.
+      const gainLossEl = within(list).getByText('+20,00 %');
       expect(gainLossEl).toHaveStyle({ color: 'var(--status-green)' });
     });
 
@@ -1560,7 +1560,7 @@ describe('WealthPage', () => {
       const history = within(list).getByRole('list', { name: 'Historial de dividendos de Inditex · BBVA' });
       expect(within(history).getByText('2026-09-04')).toBeInTheDocument();
       // STOCK_DIVIDEND: neto 81,00 €, retención 19% → bruto = 81 / (1 - 0.19) = 100,00 €.
-      expect(within(history).getByText(/Neto: 81,00 € · Bruto: 100,00 €/)).toHaveTextContent('19.00% retención');
+      expect(within(history).getByText(/Neto: 81,00 € · Bruto: 100,00 €/)).toHaveTextContent('19,00 % retención');
     });
 
     it('el formulario de alta trae 19% de retención y la fecha de hoy por defecto, y calcula el importe bruto', async () => {
@@ -1775,11 +1775,11 @@ describe('WealthPage', () => {
 
         const list = await screen.findByRole('list', { name: 'Tus acciones abiertas' });
         // Coste 300,00 € (10 × 30,00 €), valor actual 350,00 € (10 × 35,00 €), dividendo 81,00 € netos / 100,00 € brutos.
-        // Sin dividendos: (350−300)/300×100 = +16.67 %. Con netos: (350+81−300)/300×100 = +43.67 %.
-        // Con brutos: (350+100−300)/300×100 = +50.00 %.
-        expect(within(list).getByText('+16.67%')).toBeInTheDocument();
-        expect(within(list).getByText(/neto \+43\.67%/)).toBeInTheDocument();
-        expect(within(list).getByText(/bruto \+50\.00%/)).toBeInTheDocument();
+        // Sin dividendos: (350−300)/300×100 = +16,67 %. Con netos: (350+81−300)/300×100 = +43,67 %.
+        // Con brutos: (350+100−300)/300×100 = +50,00 %.
+        expect(within(list).getByText('+16,67 %')).toBeInTheDocument();
+        expect(within(list).getByText(/neto \+43,67 %/)).toBeInTheDocument();
+        expect(within(list).getByText(/bruto \+50,00 %/)).toBeInTheDocument();
       });
 
       it('una acción sin ningún dividendo solo muestra la rentabilidad sin dividendos', async () => {
@@ -1798,7 +1798,7 @@ describe('WealthPage', () => {
         renderPage();
 
         const list = await screen.findByRole('list', { name: 'Tus acciones abiertas' });
-        expect(within(list).getByText('+16.67%')).toBeInTheDocument();
+        expect(within(list).getByText('+16,67 %')).toBeInTheDocument();
         // Acotado a "· neto"/"· bruto" (no solo "neto"/"bruto"): el formulario "Añadir dividendo"
         // de la misma tarjeta tiene un campo con la etiqueta "Importe neto".
         expect(within(list).queryByText(/· neto/)).not.toBeInTheDocument();
@@ -1825,13 +1825,13 @@ describe('WealthPage', () => {
         renderPage();
 
         const list = await screen.findByRole('list', { name: 'Tus fondos de inversión abiertos' });
-        // Coste 300,00 €, valor actual 200,00 € → sin dividendos: (200−300)/300×100 = -33.33 % (rojo).
-        // Con 150,00 € de dividendo (neto = bruto, 0% retención): (200+150−300)/300×100 = +16.67 % (verde), en ambas variantes.
-        const gainLossEl = within(list).getByText('-33.33%');
+        // Coste 300,00 €, valor actual 200,00 € → sin dividendos: (200−300)/300×100 = -33,33 % (rojo).
+        // Con 150,00 € de dividendo (neto = bruto, 0% retención): (200+150−300)/300×100 = +16,67 % (verde), en ambas variantes.
+        const gainLossEl = within(list).getByText('-33,33 %');
         expect(gainLossEl).toHaveStyle({ color: 'var(--status-red)' });
-        const gainLossNetEl = within(list).getByText(/neto \+16\.67%/);
+        const gainLossNetEl = within(list).getByText(/neto \+16,67 %/);
         expect(gainLossNetEl).toHaveStyle({ color: 'var(--status-green)' });
-        const gainLossGrossEl = within(list).getByText(/bruto \+16\.67%/);
+        const gainLossGrossEl = within(list).getByText(/bruto \+16,67 %/);
         expect(gainLossGrossEl).toHaveStyle({ color: 'var(--status-green)' });
       });
     });
@@ -1869,15 +1869,15 @@ describe('WealthPage', () => {
         renderPage();
 
         const table = await screen.findByRole('table', { name: 'Rentabilidad por categoría (tabla)' });
-        // Acciones: sin dividendos +16.7 % (ya existente); con netos (350+81−300)/300×100 = +43.7 %;
-        // con brutos (350+100−300)/300×100 = +50.0 %.
+        // Acciones: sin dividendos +16,7 % (ya existente); con netos (350+81−300)/300×100 = +43,7 %;
+        // con brutos (350+100−300)/300×100 = +50,0 %.
         expect(within(table).getByText('Acciones').closest('tr')).toBeInTheDocument();
-        expect(within(table).getByText('Acciones (con dividendos netos)').closest('tr')).toHaveTextContent('+43.7 %');
-        expect(within(table).getByText('Acciones (con dividendos brutos)').closest('tr')).toHaveTextContent('+50.0 %');
-        // Fondos Inversión: sin dividendos (200−300)/300×100 = -33.3 %; con netos (200+40.50−300)/300×100 = -19.8 %;
-        // con brutos (200+50−300)/300×100 = -16.7 %.
-        expect(within(table).getByText('Fondos Inversión (con dividendos netos)').closest('tr')).toHaveTextContent('-19.8 %');
-        expect(within(table).getByText('Fondos Inversión (con dividendos brutos)').closest('tr')).toHaveTextContent('-16.7 %');
+        expect(within(table).getByText('Acciones (con dividendos netos)').closest('tr')).toHaveTextContent('+43,7 %');
+        expect(within(table).getByText('Acciones (con dividendos brutos)').closest('tr')).toHaveTextContent('+50,0 %');
+        // Fondos Inversión: sin dividendos (200−300)/300×100 = -33,3 %; con netos (200+40.50−300)/300×100 = -19,8 %;
+        // con brutos (200+50−300)/300×100 = -16,7 %.
+        expect(within(table).getByText('Fondos Inversión (con dividendos netos)').closest('tr')).toHaveTextContent('-19,8 %');
+        expect(within(table).getByText('Fondos Inversión (con dividendos brutos)').closest('tr')).toHaveTextContent('-16,7 %');
       });
 
       it('sin ningún dividendo cobrado, Acciones y Fondos Inversión no añaden filas extra', async () => {
@@ -2127,8 +2127,8 @@ describe('WealthPage', () => {
       expect(totalCard.getByText('200,00 €')).toBeInTheDocument();
 
       const table = await screen.findByRole('table', { name: 'Rentabilidad por categoría (tabla)' });
-      // Coste en cartera 150,00 €, valor actual 200,00 € → (200−150)/150×100 = +33.3 %.
-      expect(within(table).getByText('Acciones').closest('tr')).toHaveTextContent('+33.3 %');
+      // Coste en cartera 150,00 €, valor actual 200,00 € → (200−150)/150×100 = +33,3 %.
+      expect(within(table).getByText('Acciones').closest('tr')).toHaveTextContent('+33,3 %');
     });
   });
 
@@ -2326,8 +2326,8 @@ describe('WealthPage', () => {
       expect(totalCard.getByText('200,00 €')).toBeInTheDocument();
 
       const table = await screen.findByRole('table', { name: 'Rentabilidad por categoría (tabla)' });
-      // Coste en cartera 150,00 €, valor actual 200,00 € → (200−150)/150×100 = +33.3 %.
-      expect(within(table).getByText('Fondos Inversión').closest('tr')).toHaveTextContent('+33.3 %');
+      // Coste en cartera 150,00 €, valor actual 200,00 € → (200−150)/150×100 = +33,3 %.
+      expect(within(table).getByText('Fondos Inversión').closest('tr')).toHaveTextContent('+33,3 %');
     });
   });
 
@@ -2609,8 +2609,8 @@ describe('WealthPage', () => {
       expect(within(list).getByText(/0.10000000 unidades · Coste total/)).toHaveTextContent(
         'Precio actual: 35.000,00 €/unidad · Última fecha: 2026-09-04',
       );
-      // Coste total 3000,00 € (0.1 × 30000,00 €), valor actual 3500,00 € → +16.67% de ganancia, en verde.
-      const gainLossEl = within(list).getByText('+16.67%');
+      // Coste total 3000,00 € (0.1 × 30000,00 €), valor actual 3500,00 € → +16,67 % de ganancia, en verde.
+      const gainLossEl = within(list).getByText('+16,67 %');
       expect(gainLossEl).toHaveStyle({ color: 'var(--status-green)' });
 
       const purchaseHistory = within(list).getByRole('list', { name: 'Historial de compras de Bitcoin · Binance' });
@@ -2637,8 +2637,8 @@ describe('WealthPage', () => {
       renderPage();
 
       const list = await screen.findByRole('list', { name: 'Tus posiciones de cripto' });
-      // Coste total 3000,00 € (0.1 × 30000,00 €), valor actual 2400,00 € (0.1 × 24000,00 €) → -20.00%, en rojo.
-      const gainLossEl = within(list).getByText('-20.00%');
+      // Coste total 3000,00 € (0.1 × 30000,00 €), valor actual 2400,00 € (0.1 × 24000,00 €) → -20,00 %, en rojo.
+      const gainLossEl = within(list).getByText('-20,00 %');
       expect(gainLossEl).toHaveStyle({ color: 'var(--status-red)' });
     });
 
@@ -3064,7 +3064,7 @@ describe('WealthPage', () => {
       // Aparece dos veces: en la tarjeta (valor actual) y en el historial (la propia entrada).
       expect(within(list).getAllByText('15.000,00 €')).toHaveLength(2);
       // (15000 - 20000) / 20000 × 100 = -25,00 %.
-      expect(within(list).getByText('-25.00%')).toBeInTheDocument();
+      expect(within(list).getByText('-25,00 %')).toBeInTheDocument();
 
       const history = within(list).getByRole('list', { name: 'Historial de Toyota Corolla · 1234ABC' });
       expect(within(history).getByText('2026-09-04')).toBeInTheDocument();
@@ -3330,7 +3330,7 @@ describe('WealthPage', () => {
       expect(within(list).getAllByText('1950,00 €')).toHaveLength(2);
       expect(within(list).getByText(/Total aportado:/)).toHaveTextContent('Total aportado: 1800,00 €');
       // (1950 - 1800) / 1800 × 100 = +8,33%.
-      const gainLossEl = within(list).getByText('+8.33%');
+      const gainLossEl = within(list).getByText('+8,33 %');
       expect(gainLossEl).toHaveStyle({ color: 'var(--status-green)' });
 
       const contributionHistory = within(list).getByRole('list', { name: 'Historial de aportaciones de Plan Futuro Sostenible · Caixabank' });
@@ -3352,7 +3352,7 @@ describe('WealthPage', () => {
 
       const list = await screen.findByRole('list', { name: 'Tus planes de pensiones' });
       // (1400 - 1800) / 1800 × 100 = -22,22%.
-      const gainLossEl = within(list).getByText('-22.22%');
+      const gainLossEl = within(list).getByText('-22,22 %');
       expect(gainLossEl).toHaveStyle({ color: 'var(--status-red)' });
     });
 
@@ -4036,7 +4036,7 @@ describe('WealthPage', () => {
         const table = await screen.findByRole('table', { name: 'Liquidez del patrimonio por semana (tabla)' });
         const rows = within(table).getAllByRole('row');
         const lastRow = rows[rows.length - 1];
-        expect(within(lastRow).getByText('9.1 %')).toBeInTheDocument();
+        expect(within(lastRow).getByText('9,1 %')).toBeInTheDocument();
       });
     });
 
@@ -4050,8 +4050,8 @@ describe('WealthPage', () => {
         const rows = within(table).getAllByRole('row');
         expect(rows.length).toBe(8); // cabecera + 7 categorías
         expect(within(table).getByText('Vehículos')).toBeInTheDocument();
-        // Vehículos: 15.000,00 € de un total de 22.700,00 € → 66.1 %.
-        expect(within(table).getByText('66.1 %')).toBeInTheDocument();
+        // Vehículos: 15.000,00 € de un total de 22.700,00 € → 66,1 %.
+        expect(within(table).getByText('66,1 %')).toBeInTheDocument();
       });
 
       it('una categoría con subtotal 0 no aparece en la composición actual', async () => {
@@ -4107,12 +4107,12 @@ describe('WealthPage', () => {
         renderPage();
 
         const table = await screen.findByRole('table', { name: 'Rentabilidad por categoría (tabla)' });
-        // Vehículos: (15.000 − 20.000) / 20.000 × 100 = -25.0 %.
+        // Vehículos: (15.000 − 20.000) / 20.000 × 100 = -25,0 %.
         const vehiclesRow = within(table).getByText('Vehículos').closest('tr')!;
-        expect(within(vehiclesRow).getByText('-25.0 %')).toBeInTheDocument();
-        // Acciones: (350 − 300) / 300 × 100 = +16.7 %.
+        expect(within(vehiclesRow).getByText('-25,0 %')).toBeInTheDocument();
+        // Acciones: (350 − 300) / 300 × 100 = +16,7 %.
         const stocksRow = within(table).getByText('Acciones').closest('tr')!;
-        expect(within(stocksRow).getByText('+16.7 %')).toBeInTheDocument();
+        expect(within(stocksRow).getByText('+16,7 %')).toBeInTheDocument();
       });
 
       it('Cuentas Bancarias y Efectivo no aparecen (sin coste de compra)', async () => {

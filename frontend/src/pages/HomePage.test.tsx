@@ -140,7 +140,7 @@ describe('HomePage', () => {
   it('muestra el título de la aplicación y enlaces a crear cuenta e iniciar sesión sin sesión activa', async () => {
     renderHome();
 
-    expect(screen.getByText('App de Gestión de Economía Personal')).toBeInTheDocument();
+    expect(screen.getByText('Mi Economía')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Crear cuenta' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument();
   });

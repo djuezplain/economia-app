@@ -56,9 +56,10 @@ export function RegisterPage() {
     <main>
       <h1>Crear cuenta</h1>
       <form onSubmit={handleSubmit} noValidate>
-        <div>
+        <div className="field">
           <label htmlFor="name">Nombre</label>
           <input
+            className="input"
             id="name"
             type="text"
             required
@@ -67,9 +68,10 @@ export function RegisterPage() {
           />
         </div>
 
-        <div>
+        <div className="field">
           <label htmlFor="email">Email</label>
           <input
+            className="input"
             id="email"
             type="email"
             required
@@ -78,9 +80,10 @@ export function RegisterPage() {
           />
         </div>
 
-        <div>
+        <div className="field">
           <label htmlFor="password">Contraseña</label>
           <input
+            className="input"
             id="password"
             type="password"
             required
@@ -91,13 +94,13 @@ export function RegisterPage() {
             }}
             aria-describedby="password-help"
           />
-          <p id="password-help">{PASSWORD_POLICY_MESSAGE}</p>
+          <p id="password-help" className="card-meta">{PASSWORD_POLICY_MESSAGE}</p>
           {passwordError && <p role="alert">{passwordError}</p>}
         </div>
 
         {formError && <p role="alert">{formError}</p>}
 
-        <button type="submit" disabled={isSubmitting}>
+        <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
           {isSubmitting ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>
       </form>

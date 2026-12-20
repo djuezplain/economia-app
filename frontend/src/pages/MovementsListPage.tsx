@@ -28,6 +28,7 @@ export function MovementsListPage() {
   const { categories, categoriesError } = useCategoriesForType(type);
 
   // Filtros del listado (H1/H2 criterio 3, spec 002).
+  const [areFiltersOpen, setAreFiltersOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [filterCategoryId, setFilterCategoryId] = useState('');
@@ -177,7 +178,17 @@ export function MovementsListPage() {
 
       <section>
         <h2>Filtros</h2>
-        <div id="movements-filters">
+        <button
+          type="button"
+          id="movements-filters-toggle"
+          className="btn btn-secondary"
+          aria-expanded={areFiltersOpen}
+          aria-controls="movements-filters"
+          onClick={() => setAreFiltersOpen((open) => !open)}
+        >
+          {areFiltersOpen ? 'Ocultar filtros' : 'Filtrar'}
+        </button>
+        <div id="movements-filters" data-open={areFiltersOpen}>
           <div className="field">
             <label htmlFor="dateFrom">Desde</label>
             <input id="dateFrom" type="date" className="input" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />

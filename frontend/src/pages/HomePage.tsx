@@ -197,7 +197,7 @@ export function HomePage() {
 
   return (
     <main>
-      <h1>App de Gestión de Economía Personal</h1>
+      <h1>Mi Economía</h1>
 
       {isLoading && <p>Comprobando tu sesión…</p>}
 

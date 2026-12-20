@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Icon } from '../components/Icon';
 import { useAuth } from '../auth/auth-context';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useOpenSectionFromHash } from '../hooks/useOpenSectionFromHash';
@@ -31,7 +32,7 @@ import type {
   YearSummary,
 } from '../api/dashboard';
 import { ApiError } from '../api/client';
-import { formatCurrency } from './home-shared';
+import { formatCurrency, formatPercentage } from './home-shared';
 import {
   CHART_AXIS_PROPS,
   CHART_GRID_PROPS,
@@ -69,7 +70,7 @@ function currentYear(): string {
 }
 
 function formatPercent(value: string | null): string {
-  return value === null ? 'sin datos' : `${value}%`;
+  return value === null ? 'sin datos' : formatPercentage(value);
 }
 
 // Spec 013 (comparativa temporal), plan.md §4.
@@ -90,10 +91,10 @@ const COMPARISON_PERIOD_OPTIONS: Array<{ value: ComparisonPeriod; label: string 
 function changeTag(change: string | null, type: 'INCOME' | 'EXPENSE'): { className: string; text: string } {
   if (change === null) return { className: 'tag tag-neutral', text: 'sin datos' };
   const value = parseFloat(change);
-  if (value === 0) return { className: 'tag tag-neutral', text: '· 0.00%' };
+  if (value === 0) return { className: 'tag tag-neutral', text: `· ${formatPercentage(0)}` };
   const isGood = type === 'INCOME' ? value > 0 : value < 0;
   const arrow = value > 0 ? '↑' : '↓';
-  return { className: isGood ? 'tag tag-accent' : 'tag tag-accent-2', text: `${arrow} ${Math.abs(value).toFixed(2)}%` };
+  return { className: isGood ? 'tag tag-positive' : 'tag tag-negative', text: `${arrow} ${formatPercentage(Math.abs(value))}` };
 }
 
 // Spec 015 (categorías con comparativa de periodo), plan.md §4.
@@ -112,7 +113,7 @@ const CATEGORY_COMPARISON_PERIOD_OPTIONS: Array<{ value: CategoryComparisonPerio
  */
 function categoryChangeTag(change: string | null, type: 'INCOME' | 'EXPENSE'): { className: string; text: string } {
   if (change === null) return { className: 'tag tag-neutral', text: 'nuevo' };
-  if (parseFloat(change) === 0) return { className: 'tag tag-neutral', text: '= 0.00%' };
+  if (parseFloat(change) === 0) return { className: 'tag tag-neutral', text: `= ${formatPercentage(0)}` };
   return changeTag(change, type);
 }
 
@@ -126,7 +127,7 @@ function comparisonSummaryText(summary: ComparisonSummary): string {
   const moreOrLess = totalChange >= 0 ? 'más' : 'menos';
   const avgChange = summary.changes.averagePerDay;
   const avgClause = avgChange === null ? '' : ` y tu media diaria ha ${parseFloat(avgChange) >= 0 ? 'subido' : 'bajado'}`;
-  return `Has ${verb} un ${Math.abs(totalChange).toFixed(2)}% ${moreOrLess} que en el periodo anterior${avgClause}.`;
+  return `Has ${verb} un ${formatPercentage(Math.abs(totalChange))} ${moreOrLess} que en el periodo anterior${avgClause}.`;
 }
 
 // Spec 014 (análisis estacional), plan.md §4. Orden e icono siguen el mismo
@@ -151,7 +152,7 @@ function seasonBadge(
   const isMin = comparison.worstSeason === season;
   if (!isMax && !isMin) return null;
   const isGoodSeason = type === 'EXPENSE' ? isMin : isMax;
-  return { className: isGoodSeason ? 'tag tag-accent' : 'tag tag-accent-2', text: isGoodSeason ? 'Mejor' : 'Peor' };
+  return { className: isGoodSeason ? 'tag tag-positive' : 'tag tag-negative', text: isGoodSeason ? 'Mejor' : 'Peor' };
 }
 
 /** Texto-resumen de H3 criterio 3, o el aviso de H3 criterio 4 cuando no hay comparación posible. */
@@ -161,7 +162,7 @@ function seasonalSummaryText(summary: SeasonalSummary): string {
   }
   const verb = summary.type === 'EXPENSE' ? 'gastas' : 'ingresas';
   const { bestSeason, worstSeason, difference, percent } = summary.comparison;
-  return `En ${SEASON_LABELS[bestSeason]} ${verb} ${formatCurrency(difference)} más que en ${SEASON_LABELS[worstSeason]} (${percent}% más).`;
+  return `En ${SEASON_LABELS[bestSeason]} ${verb} ${formatCurrency(difference)} más que en ${SEASON_LABELS[worstSeason]} (${formatPercentage(percent)} más).`;
 }
 
 /**
@@ -388,7 +389,7 @@ export function DashboardPage() {
 
       <details className="dashboard-section" id="dashboard-comparativa-temporal">
         <summary>
-          <h2>⚖️ Comparativa temporal</h2>
+          <h2><Icon name="scale" /> Comparativa temporal</h2>
         </summary>
 
         <div className="comparison-toolbar">
@@ -473,7 +474,7 @@ export function DashboardPage() {
 
       <details className="dashboard-section" id="dashboard-categorias-periodo">
         <summary>
-          <h2>🗂️ Categorías por periodo</h2>
+          <h2><Icon name="folder" /> Categorías por periodo</h2>
         </summary>
 
         <div className="comparison-toolbar">
@@ -556,7 +557,7 @@ export function DashboardPage() {
 
       <details className="dashboard-section" id="dashboard-analisis-estacional">
         <summary>
-          <h2>🌦️ Análisis estacional</h2>
+          <h2><Icon name="season" /> Análisis estacional</h2>
         </summary>
 
         <div className="comparison-toolbar">
@@ -665,9 +666,9 @@ export function DashboardPage() {
         )}
       </details>
 
-      <details className="dashboard-section" id="dashboard-resumen-mes">
+      <details className="dashboard-section" id="dashboard-resumen-mes" open>
         <summary>
-          <h2>🗓️ Resumen del mes</h2>
+          <h2><Icon name="calendar" /> Resumen del mes</h2>
         </summary>
         <div className="field" style={{ maxWidth: 220 }}>
           <label htmlFor="month">Mes</label>
@@ -678,17 +679,36 @@ export function DashboardPage() {
 
         {monthSummary && (
           <>
-            <ul>
-              <li>Ingresos: {monthSummary.income}</li>
-              <li>Gastos: {monthSummary.expense}</li>
-              <li>Ahorro: {monthSummary.savings}</li>
-              <li>% de ahorro: {formatPercent(monthSummary.savingsPercent)}</li>
-            </ul>
-            <ul>
-              <li>Ingreso medio/día: {monthSummary.dailyAverages.income}</li>
-              <li>Gasto medio/día: {monthSummary.dailyAverages.expense}</li>
-              <li>Ahorro medio/día: {monthSummary.dailyAverages.savings}</li>
-            </ul>
+            <div className="comparison-grid">
+              <div className="card">
+                <p className="card-kicker">Ingresos</p>
+                <p className="card-amount">{formatCurrency(monthSummary.income)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">Gastos</p>
+                <p className="card-amount">{formatCurrency(monthSummary.expense)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">Ahorro</p>
+                <p className="card-amount">{formatCurrency(monthSummary.savings)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">% de ahorro</p>
+                <p className="card-amount">{formatPercent(monthSummary.savingsPercent)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">Ingreso medio/día</p>
+                <p className="card-amount">{formatCurrency(monthSummary.dailyAverages.income)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">Gasto medio/día</p>
+                <p className="card-amount">{formatCurrency(monthSummary.dailyAverages.expense)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">Ahorro medio/día</p>
+                <p className="card-amount">{formatCurrency(monthSummary.dailyAverages.savings)}</p>
+              </div>
+            </div>
 
             <h3>Flujo de caja</h3>
             {parseFloat(monthSummary.income) > 0 || parseFloat(monthSummary.expense) > 0 ? (
@@ -756,7 +776,7 @@ export function DashboardPage() {
 
       <details className="dashboard-section" id="dashboard-vista-anual">
         <summary>
-          <h2>📈 Vista anual</h2>
+          <h2><Icon name="trend" /> Vista anual</h2>
         </summary>
         <div className="field" style={{ maxWidth: 220 }}>
           <label htmlFor="year">Año</label>
@@ -767,12 +787,24 @@ export function DashboardPage() {
 
         {yearSummary && (
           <>
-            <ul>
-              <li>Ingresos totales: {yearSummary.totals.income}</li>
-              <li>Gastos totales: {yearSummary.totals.expense}</li>
-              <li>Ahorro total: {yearSummary.totals.savings}</li>
-              <li>% de ahorro global: {formatPercent(yearSummary.totals.savingsPercent)}</li>
-            </ul>
+            <div className="comparison-grid">
+              <div className="card">
+                <p className="card-kicker">Ingresos totales</p>
+                <p className="card-amount">{formatCurrency(yearSummary.totals.income)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">Gastos totales</p>
+                <p className="card-amount">{formatCurrency(yearSummary.totals.expense)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">Ahorro total</p>
+                <p className="card-amount">{formatCurrency(yearSummary.totals.savings)}</p>
+              </div>
+              <div className="card">
+                <p className="card-kicker">% de ahorro global</p>
+                <p className="card-amount">{formatPercent(yearSummary.totals.savingsPercent)}</p>
+              </div>
+            </div>
 
             <h3>Evolución mensual</h3>
             {yearSummary.totals.income === '0.00' && yearSummary.totals.expense === '0.00' && (
@@ -806,9 +838,9 @@ export function DashboardPage() {
                 {yearSummary.months.map((entry) => (
                   <tr key={entry.month}>
                     <td data-label="Mes">{entry.month}</td>
-                    <td data-label="Ingresos">{entry.income}</td>
-                    <td data-label="Gastos">{entry.expense}</td>
-                    <td data-label="Ahorro">{entry.savings}</td>
+                    <td data-label="Ingresos">{formatCurrency(entry.income)}</td>
+                    <td data-label="Gastos">{formatCurrency(entry.expense)}</td>
+                    <td data-label="Ahorro">{formatCurrency(entry.savings)}</td>
                   </tr>
                 ))}
               </tbody>

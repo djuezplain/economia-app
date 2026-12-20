@@ -36,9 +36,10 @@ export function ResendVerificationPage() {
     <main>
       <h1>Reenviar email de verificación</h1>
       <form onSubmit={handleSubmit} noValidate>
-        <div>
+        <div className="field">
           <label htmlFor="email">Email</label>
           <input
+            className="input"
             id="email"
             type="email"
             required
@@ -46,7 +47,7 @@ export function ResendVerificationPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
-        <button type="submit" disabled={isSubmitting}>
+        <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
           {isSubmitting ? 'Enviando…' : 'Reenviar enlace'}
         </button>
       </form>

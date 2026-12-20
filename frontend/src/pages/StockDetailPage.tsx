@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatPercentage } from './home-shared';
 import type { FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -39,7 +40,7 @@ function todayIso(): string {
 }
 
 function signedPercent(value: number): string {
-  return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
+  return `${value >= 0 ? '+' : ''}${formatPercentage(value)}`;
 }
 
 function gainLossColor(value: number): string {
@@ -418,7 +419,7 @@ export function StockDetailPage() {
               <p className="card-amount">{stats.currentValue !== null ? formatCurrency(stats.currentValue) : 'Sin valoración'}</p>
               <p className="card-meta">
                 {stats.heldShares} acciones en cartera
-                {portfolioWeightPercent !== null && ` · ${portfolioWeightPercent.toFixed(1)}% de tus Acciones`}
+                {portfolioWeightPercent !== null && ` · ${formatPercentage(portfolioWeightPercent, 1)} de tus Acciones`}
               </p>
             </div>
 
@@ -524,7 +525,7 @@ export function StockDetailPage() {
               {portfolioWeightPercent !== null && (
                 <tr>
                   <td>Peso en tu cartera de Acciones</td>
-                  <td>{portfolioWeightPercent.toFixed(2)}%</td>
+                  <td>{formatPercentage(portfolioWeightPercent)}</td>
                 </tr>
               )}
             </tbody>

@@ -34,6 +34,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ShoppingListsPage } from './pages/ShoppingListsPage';
 import { ReceiptTagsPage } from './pages/ReceiptTagsPage';
 import { ShoppingListDetailPage } from './pages/ShoppingListDetailPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 function App() {
   return (
@@ -73,6 +74,7 @@ function App() {
             <Route path="/backup" element={<BackupPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/sessions" element={<SessionsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
 
           <Route path="/register" element={<RegisterPage />} />
