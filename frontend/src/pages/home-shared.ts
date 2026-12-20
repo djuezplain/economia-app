@@ -54,3 +54,8 @@ export function monthOverMonthChange(current: string, previous: string | undefin
   if (base.isZero()) return null;
   return new Decimal(current).minus(base).div(base.abs()).times(100).toDecimalPlaces(1).toNumber();
 }
+
+/** Porcentaje con coma decimal y decimales fijos: '55.54' → '55,54 %'. */
+export function formatPercentage(value: number | string, decimals = 2): string {
+  return `${Number(value).toLocaleString('es-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}\u00a0%`;
+}

@@ -153,8 +153,8 @@ export function RegisterMovementPage() {
           criterio que el backend, `UpdateTransactionInput` no admite
           `type`) — el selector solo tiene sentido en modo alta. */}
       {!id && (
-        <div role="radiogroup" aria-label="Tipo de movimiento">
-          <label>
+        <div className="seg" role="radiogroup" aria-label="Tipo de movimiento">
+          <label className="seg-opt">
             <input
               type="radio"
               name="movement-type"
@@ -166,8 +166,8 @@ export function RegisterMovementPage() {
               }}
             />
             Gastos
-          </label>{' '}
-          <label>
+          </label>
+          <label className="seg-opt">
             <input
               type="radio"
               name="movement-type"
@@ -184,14 +184,15 @@ export function RegisterMovementPage() {
       )}
 
       <form onSubmit={handleSubmit} noValidate>
-        <div>
+        <div className="field">
           <label htmlFor="date">Fecha</label>
-          <input id="date" type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+          <input className="input" id="date" type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
         </div>
 
-        <div>
+        <div className="field">
           <label htmlFor="categoryId">Categoría</label>
           <select
+            className="input"
             id="categoryId"
             required
             value={form.categoryId}
@@ -207,9 +208,10 @@ export function RegisterMovementPage() {
         </div>
 
         {type === 'EXPENSE' && subcategories.length > 0 && (
-          <div>
+          <div className="field">
             <label htmlFor="subcategoryId">Subcategoría (opcional)</label>
             <select
+              className="input"
               id="subcategoryId"
               value={form.subcategoryId}
               onChange={(e) => setForm({ ...form, subcategoryId: e.target.value })}
@@ -224,21 +226,22 @@ export function RegisterMovementPage() {
           </div>
         )}
 
-        <div>
+        <div className="field">
           <label htmlFor="concept">Concepto</label>
-          <input id="concept" type="text" required value={form.concept} onChange={(e) => setForm({ ...form, concept: e.target.value })} />
+          <input className="input" id="concept" type="text" required value={form.concept} onChange={(e) => setForm({ ...form, concept: e.target.value })} />
         </div>
 
         {type === 'EXPENSE' && (
-          <div>
+          <div className="field">
             <label htmlFor="merchant">Comercio (opcional)</label>
-            <input id="merchant" type="text" value={form.merchant} onChange={(e) => setForm({ ...form, merchant: e.target.value })} />
+            <input className="input" id="merchant" type="text" value={form.merchant} onChange={(e) => setForm({ ...form, merchant: e.target.value })} />
           </div>
         )}
 
-        <div>
+        <div className="field">
           <label htmlFor="amount">Importe</label>
           <input
+            className="input"
             id="amount"
             type="text"
             inputMode="decimal"
@@ -250,9 +253,10 @@ export function RegisterMovementPage() {
         </div>
 
         {type === 'EXPENSE' && (
-          <div>
+          <div className="field">
             <label htmlFor="paymentMethod">Tipo de pago (opcional)</label>
             <select
+              className="input"
               id="paymentMethod"
               value={form.paymentMethod}
               onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as PaymentMethod | '' })}
@@ -269,11 +273,11 @@ export function RegisterMovementPage() {
 
         {formError && <p role="alert">{formError}</p>}
 
-        <button type="submit" disabled={isSaving}>
+        <button type="submit" className="btn btn-primary" disabled={isSaving}>
           {isSaving ? 'Guardando…' : id ? 'Guardar cambios' : 'Registrar'}
         </button>
         {id && (
-          <button type="button" disabled={isSaving} onClick={() => navigate('/movements')}>
+          <button type="button" className="btn btn-secondary" disabled={isSaving} onClick={() => navigate('/movements')}>
             Cancelar edición
           </button>
         )}

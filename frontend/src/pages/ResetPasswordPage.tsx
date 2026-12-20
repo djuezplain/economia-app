@@ -71,9 +71,10 @@ export function ResetPasswordPage() {
     <main>
       <h1>Restablecer contraseña</h1>
       <form onSubmit={handleSubmit} noValidate>
-        <div>
+        <div className="field">
           <label htmlFor="password">Nueva contraseña</label>
           <input
+            className="input"
             id="password"
             type="password"
             required
@@ -84,7 +85,7 @@ export function ResetPasswordPage() {
             }}
             aria-describedby="password-help"
           />
-          <p id="password-help">{PASSWORD_POLICY_MESSAGE}</p>
+          <p id="password-help" className="card-meta">{PASSWORD_POLICY_MESSAGE}</p>
           {passwordError && <p role="alert">{passwordError}</p>}
         </div>
 
@@ -96,7 +97,7 @@ export function ResetPasswordPage() {
           </p>
         )}
 
-        <button type="submit" disabled={isSubmitting}>
+        <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
           {isSubmitting ? 'Restableciendo…' : 'Restablecer contraseña'}
         </button>
       </form>

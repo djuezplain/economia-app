@@ -161,7 +161,7 @@ describe('GoalsPage', () => {
 
     expect(await screen.findByText('Real: 1700.00')).toBeInTheDocument();
     expect(screen.getByText('Desviación: 1200.00')).toBeInTheDocument();
-    expect(screen.getByText('% alcanzado: 340.00%')).toBeInTheDocument();
+    expect(screen.getByText('% alcanzado: 340,00 %')).toBeInTheDocument();
     expect(screen.getByText('Estado: cumplido')).toBeInTheDocument();
 
     // Spec 010 (rediseño editorial), T8: la tabla se sustituyó por una lista
@@ -169,7 +169,7 @@ describe('GoalsPage', () => {
     const list = screen.getByRole('list', { name: 'Tus presupuestos de gasto' });
     const items = within(list).getAllByRole('listitem');
     expect(within(items[0]).getByText('Comida')).toBeInTheDocument();
-    expect(within(items[0]).getByText('300.00 de 250.00 (120.00%) · superado')).toBeInTheDocument();
+    expect(within(items[0]).getByText('300.00 de 250.00 (120,00 %) · superado')).toBeInTheDocument();
   });
 
   it('H1/H3 (spec 007): un presupuesto superado se pinta en rojo y un objetivo de ahorro superado en verde (mismo dato, direcciones opuestas)', async () => {

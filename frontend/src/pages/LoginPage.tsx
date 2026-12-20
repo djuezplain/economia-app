@@ -40,9 +40,10 @@ export function LoginPage() {
     <main>
       <h1>Iniciar sesión</h1>
       <form onSubmit={handleSubmit} noValidate>
-        <div>
+        <div className="field">
           <label htmlFor="email">Email</label>
           <input
+            className="input"
             id="email"
             type="email"
             required
@@ -51,9 +52,10 @@ export function LoginPage() {
           />
         </div>
 
-        <div>
+        <div className="field">
           <label htmlFor="password">Contraseña</label>
           <input
+            className="input"
             id="password"
             type="password"
             required
@@ -64,7 +66,7 @@ export function LoginPage() {
 
         {formError && <p role="alert">{formError}</p>}
 
-        <button type="submit" disabled={isSubmitting}>
+        <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
           {isSubmitting ? 'Iniciando sesión…' : 'Iniciar sesión'}
         </button>
       </form>

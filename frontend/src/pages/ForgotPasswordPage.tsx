@@ -40,9 +40,10 @@ export function ForgotPasswordPage() {
       <h1>¿Olvidaste tu contraseña?</h1>
       <p>Te enviaremos un enlace para restablecerla.</p>
       <form onSubmit={handleSubmit} noValidate>
-        <div>
+        <div className="field">
           <label htmlFor="email">Email</label>
           <input
+            className="input"
             id="email"
             type="email"
             required
@@ -50,7 +51,7 @@ export function ForgotPasswordPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
-        <button type="submit" disabled={isSubmitting}>
+        <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
           {isSubmitting ? 'Enviando…' : 'Enviar enlace'}
         </button>
       </form>

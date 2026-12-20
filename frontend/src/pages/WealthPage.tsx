@@ -17,6 +17,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Icon } from '../components/Icon';
+import { formatPercentage } from './home-shared';
 import { useAuth } from '../auth/auth-context';
 import { QuoteLink } from '../components/QuoteLink';
 import { RefreshQuotesButton } from '../components/RefreshQuotesButton';
@@ -3035,7 +3037,7 @@ export function WealthPage() {
 
       {canShowDividendsTotal && (
         <div className="card elev-sm" id="wealth-dividends-summary">
-          <span className="card-title">💰 Dividendos cobrados</span>
+          <span className="card-title"><Icon name="wallet" /> Dividendos cobrados</span>
           <span className="card-amount">
             {formatCurrency(
               (
@@ -3080,7 +3082,7 @@ export function WealthPage() {
                 <tr key={row.key}>
                   <td data-label="Categoría">{row.label}</td>
                   <td data-label="Importe">{formatCurrency(row.value.toFixed(2))}</td>
-                  <td data-label="%">{((row.value / compositionData.total) * 100).toFixed(1)} %</td>
+                  <td data-label="%">{formatPercentage(((row.value / compositionData.total) * 100), 1)}</td>
                 </tr>
               ))}
             </tbody>
@@ -3150,7 +3152,7 @@ export function WealthPage() {
                   tickFormatter={(value: number) => `${value.toFixed(0)} %`}
                   {...CHART_AXIS_PROPS}
                 />
-                <Tooltip {...CHART_TOOLTIP_PROPS} formatter={(value) => `${Number(value).toFixed(1)} %`} />
+                <Tooltip {...CHART_TOOLTIP_PROPS} formatter={(value) => formatPercentage(Number(value), 1)} />
                 <ReferenceLine y={0} stroke="var(--neutral-400)" />
                 <Bar dataKey="pct" name="Rentabilidad" radius={CHART_BAR_RADIUS} maxBarSize={36}>
                   {profitabilityData.map((row) => (
@@ -3174,7 +3176,7 @@ export function WealthPage() {
                   <td data-label="Categoría">{row.category}</td>
                   <td data-label="Rentabilidad">
                     {row.pct >= 0 ? '+' : ''}
-                    {row.pct.toFixed(1)} %
+                    {formatPercentage(row.pct, 1)}
                   </td>
                 </tr>
               ))}
@@ -3355,7 +3357,7 @@ export function WealthPage() {
                     <Tooltip
                       {...CHART_TOOLTIP_PROPS}
                       labelFormatter={(label) => formatDate(String(label))}
-                      formatter={(value) => [`${Number(value).toFixed(1)} %`, 'Liquidez']}
+                      formatter={(value) => [formatPercentage(Number(value), 1), 'Liquidez']}
                     />
                     {/* Con puntos (a diferencia del resto, `CHART_LINE_PROPS`): sin
                         `connectNulls`, una semana suelta entre huecos sin datos
@@ -3383,7 +3385,7 @@ export function WealthPage() {
                   {liquidityPoints.map((point) => (
                     <tr key={point.weekEnding}>
                       <td data-label="Semana">{point.weekEnding}</td>
-                      <td data-label="% líquido">{point.ratioPercent === null ? 'N/D' : `${point.ratioPercent.toFixed(1)} %`}</td>
+                      <td data-label="% líquido">{point.ratioPercent === null ? 'N/D' : `${formatPercentage(point.ratioPercent, 1)}`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -3405,7 +3407,7 @@ export function WealthPage() {
 
       <details className="dashboard-section" id="wealth-cuentas-bancarias">
         <summary>
-          <h2>🏦 Cuentas Bancarias</h2>
+          <h2><Icon name="bank" /> Cuentas Bancarias</h2>
         </summary>
 
         {accountsLoadError && <p role="alert">{accountsLoadError}</p>}
@@ -3673,7 +3675,7 @@ export function WealthPage() {
 
       <details className="dashboard-section" id="wealth-acciones">
         <summary>
-          <h2>📈 Acciones</h2>
+          <h2><Icon name="trend" /> Acciones</h2>
         </summary>
 
         <p>
@@ -3795,21 +3797,21 @@ export function WealthPage() {
                         <span style={{ color: gainLoss >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           {gainLoss >= 0 ? '+' : ''}
-                          {gainLoss.toFixed(2)}%
+                          {formatPercentage(gainLoss)}
                         </span>
                       )}
                       {stockDividendHistory.length > 0 && gainLossNet !== null && (
                         <span style={{ color: gainLossNet >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           · neto {gainLossNet >= 0 ? '+' : ''}
-                          {gainLossNet.toFixed(2)}%
+                          {formatPercentage(gainLossNet)}
                         </span>
                       )}
                       {stockDividendHistory.length > 0 && gainLossGross !== null && (
                         <span style={{ color: gainLossGross >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           · bruto {gainLossGross >= 0 ? '+' : ''}
-                          {gainLossGross.toFixed(2)}%
+                          {formatPercentage(gainLossGross)}
                         </span>
                       )}
                     </Link>
@@ -4230,8 +4232,7 @@ export function WealthPage() {
                               <span>{dividend.date}</span>{' '}
                               <span>
                                 Neto: {formatCurrency(dividend.netAmount)} · Bruto:{' '}
-                                {formatCurrency(grossDividend(dividend.netAmount, dividend.retentionPercent))} ({dividend.retentionPercent}
-                                % retención)
+                                {formatCurrency(grossDividend(dividend.netAmount, dividend.retentionPercent))} ({formatPercentage(dividend.retentionPercent)} retención)
                               </span>{' '}
                               <button
                                 type="button"
@@ -4547,7 +4548,7 @@ export function WealthPage() {
 
         <details className="dashboard-section" id="wealth-acciones-impuestos">
           <summary>
-            <h3>🧮 Cálculo de impuestos</h3>
+            <h3><Icon name="calculator" /> Cálculo de impuestos</h3>
           </summary>
           {(() => {
             const years = stockSaleYears(stockSaleList ?? []);
@@ -4705,7 +4706,7 @@ export function WealthPage() {
 
       <details className="dashboard-section" id="wealth-fondos-inversion">
         <summary>
-          <h2>💹 Fondos Inversión</h2>
+          <h2><Icon name="trend" /> Fondos Inversión</h2>
         </summary>
 
         {fundsLoadError && <p role="alert">{fundsLoadError}</p>}
@@ -4820,21 +4821,21 @@ export function WealthPage() {
                         <span style={{ color: gainLoss >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           {gainLoss >= 0 ? '+' : ''}
-                          {gainLoss.toFixed(2)}%
+                          {formatPercentage(gainLoss)}
                         </span>
                       )}
                       {fundDividendHistory.length > 0 && gainLossNet !== null && (
                         <span style={{ color: gainLossNet >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           · neto {gainLossNet >= 0 ? '+' : ''}
-                          {gainLossNet.toFixed(2)}%
+                          {formatPercentage(gainLossNet)}
                         </span>
                       )}
                       {fundDividendHistory.length > 0 && gainLossGross !== null && (
                         <span style={{ color: gainLossGross >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           · bruto {gainLossGross >= 0 ? '+' : ''}
-                          {gainLossGross.toFixed(2)}%
+                          {formatPercentage(gainLossGross)}
                         </span>
                       )}
                     </span>
@@ -5267,8 +5268,7 @@ export function WealthPage() {
                               <span>{dividend.date}</span>{' '}
                               <span>
                                 Neto: {formatCurrency(dividend.netAmount)} · Bruto:{' '}
-                                {formatCurrency(grossDividend(dividend.netAmount, dividend.retentionPercent))} ({dividend.retentionPercent}
-                                % retención)
+                                {formatCurrency(grossDividend(dividend.netAmount, dividend.retentionPercent))} ({formatPercentage(dividend.retentionPercent)} retención)
                               </span>{' '}
                               <button
                                 type="button"
@@ -5583,7 +5583,7 @@ export function WealthPage() {
 
       <details className="dashboard-section" id="wealth-cripto">
         <summary>
-          <h2>🪙 Cripto</h2>
+          <h2><Icon name="coins" /> Cripto</h2>
         </summary>
 
         {cryptosLoadError && <p role="alert">{cryptosLoadError}</p>}
@@ -5661,7 +5661,7 @@ export function WealthPage() {
                         <span style={{ color: gainLoss >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           {gainLoss >= 0 ? '+' : ''}
-                          {gainLoss.toFixed(2)}%
+                          {formatPercentage(gainLoss)}
                         </span>
                       )}
                     </span>
@@ -6081,7 +6081,7 @@ export function WealthPage() {
 
       <details className="dashboard-section" id="wealth-vehiculos">
         <summary>
-          <h2>🚗 Vehículos</h2>
+          <h2><Icon name="car" /> Vehículos</h2>
         </summary>
 
         {vehiclesLoadError && <p role="alert">{vehiclesLoadError}</p>}
@@ -6172,7 +6172,7 @@ export function WealthPage() {
                         <span style={{ color: gainLoss >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           {gainLoss >= 0 ? '+' : ''}
-                          {gainLoss.toFixed(2)}%
+                          {formatPercentage(gainLoss)}
                         </span>
                       )}
                     </span>
@@ -6391,7 +6391,7 @@ export function WealthPage() {
 
       <details className="dashboard-section" id="wealth-fondo-pensiones">
         <summary>
-          <h2>👴 Fondo Pensiones</h2>
+          <h2><Icon name="pension" /> Fondo Pensiones</h2>
         </summary>
 
         {pensionPlansLoadError && <p role="alert">{pensionPlansLoadError}</p>}
@@ -6468,7 +6468,7 @@ export function WealthPage() {
                         <span style={{ color: gainLoss >= 0 ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 600 }}>
                           {' '}
                           {gainLoss >= 0 ? '+' : ''}
-                          {gainLoss.toFixed(2)}%
+                          {formatPercentage(gainLoss)}
                         </span>
                       )}
                     </span>
@@ -6821,7 +6821,7 @@ export function WealthPage() {
 
       <details className="dashboard-section" id="wealth-efectivo">
         <summary>
-          <h2>💵 Efectivo</h2>
+          <h2><Icon name="cash" /> Efectivo</h2>
         </summary>
 
         {cashHoldingsLoadError && <p role="alert">{cashHoldingsLoadError}</p>}

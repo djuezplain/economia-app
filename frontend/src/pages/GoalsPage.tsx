@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatPercentage } from './home-shared';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
@@ -152,7 +153,7 @@ function GoalProgressSummary({
   title: string;
 }) {
   const level = resolveVisualLevel(progress.progressPercent, progress.alertThresholdPercent);
-  const percentLabel = progress.progressPercent === null ? 'sin datos' : `${progress.progressPercent}%`;
+  const percentLabel = progress.progressPercent === null ? 'sin datos' : formatPercentage(progress.progressPercent);
   const tag = statusTag(level, 'savings', statusLabel(progress.status));
   return (
     <div className="card elev-sm" style={{ maxWidth: 640, margin: 'var(--space-3) 0' }}>
@@ -181,7 +182,7 @@ function GoalProgressSummary({
 function budgetProgressCellText(progress: BudgetProgress | null | undefined): string {
   if (!progress) return 'cargando…';
   const target = progress.targetAmount ?? 'sin datos';
-  const percent = progress.progressPercent === null ? 'sin datos' : `${progress.progressPercent}%`;
+  const percent = progress.progressPercent === null ? 'sin datos' : formatPercentage(progress.progressPercent);
   return `${progress.actualAmount} de ${target} (${percent}) · ${budgetStatusLabel(progress.status)}`;
 }
 
