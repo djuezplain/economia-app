@@ -58,7 +58,7 @@ export class AuthGuard implements CanActivate {
       return this.authenticateApiKey(context, request, token);
     }
 
-    let payload: { sub: string };
+    let payload: { sub: string; auth_time?: number };
     try {
       payload = await this.jwt.verifyAsync(token);
     } catch {
@@ -70,7 +70,7 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('El usuario ya no existe.');
     }
 
-    request.user = { id: user.id, status: user.status };
+    request.user = { id: user.id, status: user.status, authTime: payload.auth_time };
     return true;
   }
 

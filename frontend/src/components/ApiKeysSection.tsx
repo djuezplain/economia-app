@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { createApiKey, listApiKeys, MAX_ACTIVE_API_KEYS, revokeApiKey } from '../api/api-keys';
 import type { ApiKeyExpiryDays, ApiKeyStatus, ApiKeySummary, CreatedApiKey } from '../api/api-keys';
 import { ApiError } from '../api/client';
+import { getMfaStatus } from '../api/mfa';
 import { ApiKeysConnectGuide } from './ApiKeysConnectGuide';
 
 const EXPIRY_OPTIONS: Array<{ value: ApiKeyExpiryDays; label: string }> = [
@@ -34,12 +35,22 @@ export function ApiKeysSection() {
   const [expiresInDays, setExpiresInDays] = useState<ApiKeyExpiryDays>(90);
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  // Spec 055: con verificación en dos pasos, crear una clave pide un código.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState('');
 
   const [created, setCreated] = useState<CreatedApiKey | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Si falla, el servidor rechazará la creación explicando que falta el código.
+    getMfaStatus()
+      .then((status) => setNeedsCode(status.enabled))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +79,8 @@ export function ApiKeysSection() {
     setCreateError(null);
     setIsCreating(true);
     try {
-      const result = await createApiKey(trimmed, expiresInDays);
+      const result = await createApiKey(trimmed, expiresInDays, ...(needsCode ? [code] : []));
+      setCode('');
       setCreated(result);
       setCopyState('idle');
       setName('');
@@ -170,6 +182,19 @@ export function ApiKeysSection() {
               ))}
             </select>
           </div>
+          {needsCode && (
+            <div className="field">
+              <label htmlFor="apiKeyCode">Código de verificación</label>
+              <input
+                id="apiKeyCode"
+                className="input"
+                autoComplete="one-time-code"
+                maxLength={20}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </div>
+          )}
           {limitReached && <p role="alert">Ya tienes {MAX_ACTIVE_API_KEYS} claves activas: revoca alguna para crear otra.</p>}
           {createError && <p role="alert">{createError}</p>}
           <button type="submit" className="btn btn-primary" disabled={isCreating || limitReached}>

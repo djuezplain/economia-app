@@ -6,6 +6,7 @@ import {
   timestamp,
   integer,
   boolean,
+  bigint,
   pgEnum,
   uniqueIndex,
   index,
@@ -42,6 +43,7 @@ export const sessionRevokedReasonEnum = pgEnum('session_revoked_reason', [
   'PASSWORD_RESET',
   'PASSWORD_CHANGED',
   'REUSE_DETECTED',
+  'MFA_CHANGED',
 ]);
 
 // --- Tables (ver specs/001-auth/plan.md §1) ------------------------------
@@ -67,6 +69,14 @@ export const users = pgTable('users', {
   recurringReminderEmails: boolean('recurring_reminder_emails').notNull().default(true),
   // Spec 051 H5 criterio 4: interruptor de los avisos de garantía por email.
   warrantyReminderEmails: boolean('warranty_reminder_emails').notNull().default(true),
+  // Spec 055: verificación en dos pasos. El secreto va cifrado; con
+  // `totpEnabledAt` null está pendiente de confirmar y no se exige. El bloqueo
+  // es propio: login, Google y reset ponen a cero `lockedUntil`, no estas.
+  totpSecret: text('totp_secret'),
+  totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+  totpLastStep: bigint('totp_last_step', { mode: 'number' }),
+  mfaFailedCount: integer('mfa_failed_count').notNull().default(0),
+  mfaLockedUntil: timestamp('mfa_locked_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -140,6 +150,29 @@ export const apiKeys = pgTable('api_keys', {
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('api_keys_user_id_idx').on(table.userId)]);
+
+/** Spec 055: códigos de recuperación de un solo uso (solo su huella). */
+export const mfaRecoveryCodes = pgTable('mfa_recovery_codes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: varchar('code_hash', { length: 64 }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('mfa_recovery_codes_user_id_idx').on(table.userId)]);
+
+/** Spec 055: login a medias, a la espera del código. Token opaco, no un JWT. */
+export const mfaChallenges = pgTable('mfa_challenges', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // --- Relations (para queries con `with: {...}`) --------------------------
 

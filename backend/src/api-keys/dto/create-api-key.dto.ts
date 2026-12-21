@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsString, Length } from 'class-validator';
+import { IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { API_KEY_EXPIRY_DAYS } from '../api-key.util.js';
 import type { ApiKeyExpiryDays } from '../api-key.util.js';
 
@@ -12,4 +12,10 @@ export class CreateApiKeyDto {
 
   @IsIn(API_KEY_EXPIRY_DAYS)
   expiresInDays!: ApiKeyExpiryDays;
+
+  /** Spec 055: obligatorio si la cuenta tiene verificación en dos pasos. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  code?: string;
 }

@@ -26,8 +26,8 @@ export function listApiKeys(): Promise<ApiKeySummary[]> {
   return api.get<ApiKeySummary[]>('/users/me/api-keys');
 }
 
-export function createApiKey(name: string, expiresInDays: ApiKeyExpiryDays): Promise<CreatedApiKey> {
-  return api.post<CreatedApiKey>('/users/me/api-keys', { name, expiresInDays });
+export function createApiKey(name: string, expiresInDays: ApiKeyExpiryDays, code?: string): Promise<CreatedApiKey> {
+  return api.post<CreatedApiKey>('/users/me/api-keys', { name, expiresInDays, ...(code ? { code } : {}) });
 }
 
 export function revokeApiKey(id: string): Promise<void> {

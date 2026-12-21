@@ -1,9 +1,10 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { AppLayout } from './components/AppLayout';
 import { MovementsLayout } from './components/MovementsLayout';
 import { HomePage } from './pages/HomePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { REGISTRATION_ENABLED } from './registration';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
 import { ResendVerificationPage } from './pages/ResendVerificationPage';
 import { LoginPage } from './pages/LoginPage';
@@ -77,7 +78,10 @@ function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
 
-          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/register"
+            element={REGISTRATION_ENABLED ? <RegisterPage /> : <Navigate to="/login" replace />}
+          />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/resend-verification" element={<ResendVerificationPage />} />
           <Route path="/login" element={<LoginPage />} />

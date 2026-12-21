@@ -38,6 +38,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    env: { VITE_REGISTRATION_ENABLED: 'true' },
     globals: true,
     setupFiles: './src/setupTests.ts',
   },

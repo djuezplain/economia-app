@@ -7,6 +7,8 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Unauthor
  * de que exista AuthGuard.
  */
 export interface RequestUser {
+  /** Spec 055: `auth_time` del access token, solo tras un inicio de sesión real. */
+  authTime?: number;
   id: string;
   status: 'PENDING_VERIFICATION' | 'ACTIVE' | 'DISABLED';
 }

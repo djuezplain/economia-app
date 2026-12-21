@@ -45,6 +45,7 @@ import {
   vehicles,
 } from '../db/schema/index.js';
 import { SessionsService } from '../auth/sessions.service.js';
+import { MfaService } from '../auth/mfa/mfa.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { accountDeletedEmail } from '../mail/templates.js';
 import { archivePathFor } from '../receipt-import/document-type.js';
@@ -115,6 +116,7 @@ export class UsersService {
     private readonly sessions: SessionsService,
     private readonly mail: MailService,
     private readonly auditLog: AuditLogService,
+    private readonly mfa: MfaService,
   ) {}
 
   async getProfile(userId: string): Promise<UserProfile> {
@@ -172,6 +174,7 @@ export class UsersService {
     await this.db.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, userId));
 
     await this.sessions.revokeAllForUser(userId, 'PASSWORD_CHANGED');
+    await this.mfa.invalidateChallenges(userId);
     await this.auditLog.record('password_changed', { userId });
 
     return { message: 'Contraseña actualizada correctamente.' };

@@ -57,6 +57,7 @@ services:
       # GOOGLE_CALLBACK_URL (URL sintácticamente válida aunque no se use).
       GOOGLE_DRIVE_CALLBACK_URL: ${GOOGLE_DRIVE_CALLBACK_URL:-http://localhost:3000/auth/drive/callback}
       DRIVE_TOKEN_ENCRYPTION_KEY: ${DRIVE_TOKEN_ENCRYPTION_KEY:-}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
       # Reconocimiento de tickets por OCR (spec 034) — opcional, mismo
       # criterio que el resto de Google: vacío/sin rellenar y el backend
       # responde 503 de forma controlada en /receipt-import/preview.
@@ -67,6 +68,7 @@ services:
       # backend/.env.example).
       MAIL_FROM: ${MAIL_FROM:-no-reply@economia-app.dev}
       FRONTEND_URL: ${FRONTEND_URL:?falta FRONTEND_URL en .env}
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
       PORT: 3000
     ports:
       - "3000:3000"
@@ -86,6 +88,7 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:?falta VITE_API_BASE_URL en .env}
+        VITE_REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
     restart: unless-stopped
     depends_on:
       - backend

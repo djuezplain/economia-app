@@ -83,6 +83,8 @@ Edita `.env` y rellena, como mínimo:
 - `FRONTEND_URL` — la IP o el `raspberrypi.local` de tu Pi, sin puerto (el frontend se sirve por el 80). Ejemplo: `http://192.168.1.50` o `http://raspberrypi.local`.
 - `VITE_API_BASE_URL` — lo mismo pero con el puerto del backend, `:3000`. Ejemplo: `http://192.168.1.50:3000`.
 
+El registro de cuentas nuevas viene cerrado. En una instalación desde cero, pon `REGISTRATION_ENABLED=true`, crea tu cuenta, vuelve a `false` y ejecuta `docker compose up -d --build`.
+
 Dejas vacíos `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` si no vas a usar login con Google (el backend responde 503 de forma controlada en ese caso, sin errores raros) — `GOOGLE_CALLBACK_URL` déjalo con el valor de ejemplo tal cual (el backend sí exige que tenga formato de URL válido, aunque no se use).
 
 ## 4. Primer arranque
@@ -306,3 +308,24 @@ No hay que configurar nada. La Raspberry necesita salida a internet hacia `query
 ```bash
 docker compose logs backend | grep -i cotizaci
 ```
+
+## Verificación en dos pasos (spec 055)
+
+Añade al `.env` del servidor una clave propia y reconstruye el backend:
+
+```
+TOTP_ENCRYPTION_KEY=<genera-con-openssl-rand--base64-32>
+```
+
+```bash
+docker compose up -d --build backend
+```
+
+- Sin la clave no se puede activar. **Si la pierdes o la cambias, las cuentas activadas no pueden entrar**: desactívalas con el comando de abajo. Guárdala separada de las copias de la base de datos.
+- Los códigos dependen de la hora: el servidor debe sincronizarla por NTP (`timedatectl status`).
+- Si alguien pierde el móvil y los códigos de recuperación:
+
+```bash
+docker compose exec backend node dist/scripts/disable-2fa.js <email>
+```
+

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
+import { TwoFactorStep } from '../components/TwoFactorStep';
 
 /**
  * Aterrizaje de `GET /auth/google/callback` (H3): el backend redirige aquí
@@ -13,12 +14,24 @@ import { useAuth } from '../auth/auth-context';
 export function OAuthCallbackPage() {
   const [searchParams] = useSearchParams();
   const { setSessionToken } = useAuth();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [status, setStatus] = useState<'processing' | 'done' | 'error'>('processing');
   const handled = useRef(false);
 
   useEffect(() => {
     if (handled.current) return;
     handled.current = true;
+
+    // Spec 055: con verificación en dos pasos llega un reto en el fragmento,
+    // que se guarda solo en memoria y se retira de la barra de direcciones.
+    const pendingToken = new URLSearchParams(hash.slice(1)).get('mfaToken');
+    if (pendingToken) {
+      setMfaToken(pendingToken);
+      navigate('/oauth-callback', { replace: true });
+      return;
+    }
 
     const accessToken = searchParams.get('accessToken');
     if (!accessToken) {
@@ -27,7 +40,13 @@ export function OAuthCallbackPage() {
     }
     setSessionToken(accessToken);
     setStatus('done');
-  }, [searchParams, setSessionToken]);
+  }, [searchParams, setSessionToken, hash, navigate]);
+
+  if (mfaToken && status !== 'done') {
+    return (
+      <TwoFactorStep mfaToken={mfaToken} onSuccess={() => setStatus('done')} onRestart={() => navigate('/login', { replace: true })} />
+    );
+  }
 
   if (status === 'error') {
     return (

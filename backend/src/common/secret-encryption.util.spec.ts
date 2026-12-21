@@ -48,4 +48,13 @@ describe('secret-encryption.util', () => {
     process.env.DRIVE_TOKEN_ENCRYPTION_KEY = Buffer.from('demasiado-corta').toString('base64');
     expect(() => encryptSecret('x')).toThrow();
   });
+
+  it('lo cifrado con la clave TOTP no se descifra con la de Drive (spec 055)', () => {
+    process.env.DRIVE_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');
+    process.env.TOTP_ENCRYPTION_KEY = randomBytes(32).toString('base64');
+    const stored = encryptSecret('secreto', 'TOTP_ENCRYPTION_KEY');
+
+    expect(decryptSecret(stored, 'TOTP_ENCRYPTION_KEY')).toBe('secreto');
+    expect(() => decryptSecret(stored)).toThrow();
+  });
 });

@@ -53,6 +53,19 @@ export function accountDeletedEmail(params: { to: string; name: string }): MailM
   };
 }
 
+/** Spec 055: aviso al activar o desactivar la verificación en dos pasos. */
+export function mfaChangedEmail(params: { to: string; name: string; enabled: boolean }): MailMessage {
+  const { to, name, enabled } = params;
+  const state = enabled ? 'activado' : 'desactivado';
+  const body = `Se ha ${state} la verificación en dos pasos de tu cuenta y se han cerrado tus sesiones. Si no has sido tú, cambia tu contraseña cuanto antes.`;
+  return {
+    to,
+    subject: `Verificación en dos pasos ${enabled ? 'activada' : 'desactivada'}`,
+    text: `Hola ${name},\n\n${body}`,
+    html: `<p>Hola ${escapeHtml(name)},</p><p>${body}</p>`,
+  };
+}
+
 /** Spec 049: los conceptos los escribe el usuario; nunca se insertan sin escapar en el HTML. */
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

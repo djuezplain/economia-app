@@ -10,6 +10,7 @@ import { DB } from '../src/db/db.module.js';
 import type { Database } from '../src/db/db.module.js';
 import { auditLogs, emailTokens, oauthAccounts, sessions, users } from '../src/db/schema/index.js';
 import { AuthService } from '../src/auth/auth.service.js';
+import type { LoginResult } from '../src/auth/auth.service.js';
 import { generateOpaqueToken, hashOpaqueToken } from '../src/common/tokens.util.js';
 import { REFRESH_COOKIE_NAME } from '../src/auth/session-cookie.js';
 
@@ -95,10 +96,10 @@ describe('Auditoría de eventos clave (e2e) — spec 001 H9/T9.1', () => {
   });
 
   it('login_success: también se registra en un login con Google', async () => {
-    const { user } = await authService.loginWithGoogleProfile(
+    const { user } = (await authService.loginWithGoogleProfile(
       { googleId: 'google-sub-auditoria-1', email: 'auditoria-google@example.com', name: 'Usuario de Google' },
       {},
-    );
+    )) as LoginResult;
 
     const log = await lastLogFor('login_success');
     expect(log).toBeDefined();

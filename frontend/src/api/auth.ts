@@ -31,6 +31,12 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
+/** Spec 055: la cuenta tiene verificación en dos pasos y todavía no hay sesión. */
+export interface MfaRequiredResponse {
+  mfaRequired: true;
+  mfaToken: string;
+}
+
 export interface RefreshResponse {
   accessToken: string;
 }
@@ -60,10 +66,14 @@ export function resetPassword(input: ResetPasswordInput): Promise<MessageRespons
   return api.post<MessageResponse>('/auth/reset-password', input);
 }
 
-export function login(input: LoginInput): Promise<LoginResponse> {
+export function login(input: LoginInput): Promise<LoginResponse | MfaRequiredResponse> {
   // skipAuthRetry: un 401 aquí es "credenciales incorrectas", no un access
   // token caducado — no tiene sentido intentar refrescarlo.
-  return api.post<LoginResponse>('/auth/login', input, { skipAuthRetry: true });
+  return api.post<LoginResponse | MfaRequiredResponse>('/auth/login', input, { skipAuthRetry: true });
+}
+
+export function verifyMfa(mfaToken: string, code: string): Promise<LoginResponse> {
+  return api.post<LoginResponse>('/auth/2fa/verify', { mfaToken, code }, { skipAuthRetry: true });
 }
 
 export function refresh(): Promise<RefreshResponse> {
