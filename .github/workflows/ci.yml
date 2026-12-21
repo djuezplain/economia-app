@@ -29,6 +29,7 @@ jobs:
       JWT_REFRESH_SECRET: ci-only-secret-min-32-bytes-bbbbbbb
       GOOGLE_CLIENT_ID: ''
       GOOGLE_CLIENT_SECRET: ''
+      TOTP_ENCRYPTION_KEY: q7Qm4k0m9m0W0yKzqXrW8m3e0mZb2o1c5n7r9t1v3x4=
       DRIVE_TOKEN_ENCRYPTION_KEY: IapOcBFnHYsNCXQCAdz0rTu2kK/BP2uY+2z/PIUVJGc=
       MAIL_FROM: no-reply@economia-app.dev
     defaults:

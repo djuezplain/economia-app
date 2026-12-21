@@ -1,3 +1,4 @@
+import * as mfaApi from '../api/mfa';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +20,7 @@ const FULL_KEY = 'eco_' + 'x'.repeat(43);
 describe('ApiKeysSection (spec 053 T9)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(mfaApi, 'getMfaStatus').mockResolvedValue({ enabled: false, recoveryCodesLeft: 0 });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -193,5 +195,18 @@ describe('ApiKeysSection (spec 053 T9)', () => {
     render(<ApiKeysSection />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Error de servidor.');
+  });
+
+  it('con verificación en dos pasos (spec 055) pide un código y lo envía', async () => {
+    vi.spyOn(mfaApi, 'getMfaStatus').mockResolvedValue({ enabled: true, recoveryCodesLeft: 10 });
+    vi.spyOn(keysApi, 'listApiKeys').mockResolvedValue([]);
+    const create = vi.spyOn(keysApi, 'createApiKey').mockRejectedValue(new ApiError(400, 'El código no es correcto.'));
+
+    render(<ApiKeysSection />);
+    await userEvent.type(await screen.findByLabelText('Código de verificación'), '123456');
+    await userEvent.type(screen.getByLabelText('Nombre de la clave'), 'Claude');
+    await userEvent.click(screen.getByRole('button', { name: 'Crear clave' }));
+
+    expect(create).toHaveBeenCalledWith('Claude', 90, '123456');
   });
 });

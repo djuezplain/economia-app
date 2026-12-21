@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OAuthCallbackPage } from './OAuthCallbackPage';
@@ -52,5 +53,19 @@ describe('OAuthCallbackPage', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText('Página de inicio')).not.toBeInTheDocument();
+  });
+
+  it('con un reto de verificación en dos pasos (spec 055) pide el código y entra', async () => {
+    vi.spyOn(authApi, 'verifyMfa').mockResolvedValue({
+      accessToken: 'token',
+      user: { id: 'user-1', email: 'google-user@example.com', name: 'Usuario de Google', status: 'ACTIVE' },
+    });
+
+    renderAt('/oauth-callback#mfaToken=reto-google');
+    await userEvent.type(await screen.findByLabelText('Código'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verificar' }));
+
+    expect(await screen.findByText('Página de inicio')).toBeInTheDocument();
+    expect(authApi.verifyMfa).toHaveBeenCalledWith('reto-google', '123456');
   });
 });

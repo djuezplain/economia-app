@@ -148,4 +148,45 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No hay conexión. Vuelve a conectarte para iniciar sesión.');
     expect(loginSpy).not.toHaveBeenCalled();
   });
+
+  it('con verificación en dos pasos (spec 055) pide el código antes de entrar', async () => {
+    vi.spyOn(authApi, 'login').mockResolvedValue({ mfaRequired: true, mfaToken: 'reto-1' });
+    const verify = vi
+      .spyOn(authApi, 'verifyMfa')
+      .mockRejectedValueOnce(new ApiError(401, 'El código no es correcto.'))
+      .mockResolvedValue({
+        accessToken: 'access-token-de-prueba',
+        user: { id: '1', email: 'ana@example.com', name: 'Ana', status: 'ACTIVE' },
+      });
+
+    renderPage();
+    await fillAndSubmit('ana@example.com', 'Contraseña-Segura-123');
+    await userEvent.type(await screen.findByLabelText('Código'), '000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Verificar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('El código no es correcto.');
+    expect(screen.queryByText('Página de inicio')).not.toBeInTheDocument();
+
+    await userEvent.clear(screen.getByLabelText('Código'));
+    await userEvent.type(screen.getByLabelText('Código'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verificar' }));
+
+    expect(await screen.findByText('Página de inicio')).toBeInTheDocument();
+    expect(verify).toHaveBeenLastCalledWith('reto-1', '123456');
+  });
+
+  it('en el paso del código (spec 055), un reto caducado permite volver a empezar', async () => {
+    vi.spyOn(authApi, 'login').mockResolvedValue({ mfaRequired: true, mfaToken: 'reto-1' });
+    vi.spyOn(authApi, 'verifyMfa').mockRejectedValue(
+      new ApiError(401, 'El inicio de sesión ha caducado. Vuelve a empezar.'),
+    );
+
+    renderPage();
+    await fillAndSubmit('ana@example.com', 'Contraseña-Segura-123');
+    await userEvent.type(await screen.findByLabelText('Código'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verificar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('caducado');
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a empezar' }));
+
+    expect(screen.getByLabelText('Contraseña')).toHaveValue('');
+  });
 });

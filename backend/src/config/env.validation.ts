@@ -18,6 +18,8 @@ export const envValidationSchema = Joi.object({
   GOOGLE_SHEETS_SERVICE_ACCOUNT_PRIVATE_KEY: Joi.string().allow('').default(''),
   GOOGLE_DRIVE_CALLBACK_URL: Joi.string().uri().default('http://localhost:3000/auth/drive/callback'),
   DRIVE_TOKEN_ENCRYPTION_KEY: Joi.string().allow('').default(''),
+  // Spec 055: cifra el secreto de la verificación en dos pasos. Sin ella no se puede activar.
+  TOTP_ENCRYPTION_KEY: Joi.string().allow('').default(''),
   GOOGLE_CLOUD_VISION_API_KEY: Joi.string().allow('').default(''),
   // Spec 032 H5, plan.md §11.2: directorio base para las exportaciones
   // programadas con destino "carpeta en el servidor" — cada usuario

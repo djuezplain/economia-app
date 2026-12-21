@@ -4,6 +4,7 @@ import { AuditLogService } from '../audit/audit-log.service.js';
 import { AuthGuard } from '../auth/guards/auth.guard.js';
 import { RequireActiveUserGuard } from '../auth/guards/require-active-user.guard.js';
 import type { RequestUser } from '../auth/guards/require-active-user.guard.js';
+import { MfaService } from '../auth/mfa/mfa.service.js';
 import { ApiKeysService } from './api-keys.service.js';
 import { CreateApiKeyDto } from './dto/create-api-key.dto.js';
 
@@ -18,12 +19,14 @@ export class ApiKeysController {
   constructor(
     private readonly apiKeys: ApiKeysService,
     private readonly audit: AuditLogService,
+    private readonly mfa: MfaService,
   ) {}
 
   /** La clave completa solo va en esta respuesta, que no debe quedar en ninguna caché. */
   @Post()
   @Header('Cache-Control', 'no-store')
   async create(@Body() dto: CreateApiKeyDto, @Req() req: Request & { user: RequestUser }) {
+    await this.mfa.requireCodeIfEnabled(req.user.id, dto.code, req.ip);
     const created = await this.apiKeys.create(req.user.id, dto.name, dto.expiresInDays);
     await this.audit.record('api_key_created', { userId: req.user.id, ipAddress: req.ip });
     return created;

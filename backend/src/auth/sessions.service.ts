@@ -41,7 +41,8 @@ export type SessionRevokedReason =
   | 'USER_REVOKED'
   | 'PASSWORD_RESET'
   | 'PASSWORD_CHANGED'
-  | 'REUSE_DETECTED';
+  | 'REUSE_DETECTED'
+  | 'MFA_CHANGED';
 
 /**
  * Toda la gestión de `sessions` (creación, rotación, revocación) vive aquí,
@@ -58,7 +59,12 @@ export class SessionsService {
     private readonly auditLog: AuditLogService,
   ) {}
 
-  async issueForUser(userId: string, device: DeviceInfo): Promise<IssuedTokens> {
+  /**
+   * `interactive` (spec 055): la sesión nace de un inicio de sesión real y no
+   * de un refresco. El access token lleva entonces `auth_time`, que sirve para
+   * confirmar la identidad en cuentas sin contraseña.
+   */
+  async issueForUser(userId: string, device: DeviceInfo, interactive = false): Promise<IssuedTokens> {
     const { plaintext, hash } = generateOpaqueToken();
 
     await this.db.insert(sessions).values({
@@ -69,7 +75,9 @@ export class SessionsService {
       expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
     });
 
-    const accessToken = await this.jwt.signAsync({ sub: userId });
+    const accessToken = await this.jwt.signAsync(
+      interactive ? { sub: userId, auth_time: Math.floor(Date.now() / 1000) } : { sub: userId },
+    );
     return { accessToken, refreshToken: plaintext };
   }
 

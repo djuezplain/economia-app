@@ -20,7 +20,9 @@ export interface AuthContextValue {
    * vez de tratar ambos casos igual (H6 criterio 2).
    */
   isOffline: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Spec 055: devuelve `mfaToken` si falta el segundo paso; `null` si ya hay sesión. */
+  login: (email: string, password: string) => Promise<string | null>;
+  completeTwoFactor: (mfaToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   /**
    * Usado por `OAuthCallbackPage` (H3, login con Google): tras el redirect de

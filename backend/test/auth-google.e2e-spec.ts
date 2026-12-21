@@ -10,6 +10,7 @@ import { DB } from '../src/db/db.module.js';
 import type { Database } from '../src/db/db.module.js';
 import { oauthAccounts, sessions, users } from '../src/db/schema/index.js';
 import { AuthService } from '../src/auth/auth.service.js';
+import type { LoginResult } from '../src/auth/auth.service.js';
 import type { GoogleProfile } from '../src/auth/google/google.strategy.js';
 
 describe('Login con Google (e2e) — spec 001 H3', () => {
@@ -65,7 +66,7 @@ describe('Login con Google (e2e) — spec 001 H3', () => {
     it('con un email nuevo, crea un usuario ACTIVE (sin contraseña) y lo vincula a Google', async () => {
       const profile: GoogleProfile = { googleId: 'google-sub-1', email: 'nuevo-google@example.com', name: 'Nueva Cuenta' };
 
-      const result = await authService.loginWithGoogleProfile(profile, device);
+      const result = (await authService.loginWithGoogleProfile(profile, device)) as LoginResult;
 
       expect(result.accessToken).toEqual(expect.any(String));
       expect(result.user).toMatchObject({ email: profile.email, name: profile.name, status: 'ACTIVE' });
@@ -95,7 +96,7 @@ describe('Login con Google (e2e) — spec 001 H3', () => {
         name: 'Usuario Existente (Google)',
       };
 
-      const result = await authService.loginWithGoogleProfile(profile, device);
+      const result = (await authService.loginWithGoogleProfile(profile, device)) as LoginResult;
 
       expect(result.user.id).toBe(existingUser.id);
 
@@ -110,8 +111,8 @@ describe('Login con Google (e2e) — spec 001 H3', () => {
     it('un segundo login con el mismo googleId reutiliza el mismo usuario (no crea uno nuevo)', async () => {
       const profile: GoogleProfile = { googleId: 'google-sub-3', email: 'recurrente@example.com', name: 'Recurrente' };
 
-      const first = await authService.loginWithGoogleProfile(profile, device);
-      const second = await authService.loginWithGoogleProfile(profile, device);
+      const first = (await authService.loginWithGoogleProfile(profile, device)) as LoginResult;
+      const second = (await authService.loginWithGoogleProfile(profile, device)) as LoginResult;
 
       expect(second.user.id).toBe(first.user.id);
 
@@ -142,7 +143,7 @@ describe('Login con Google (e2e) — spec 001 H3', () => {
         name: 'Bloqueado (Google)',
       };
 
-      await authService.loginWithGoogleProfile(profile, device);
+      (await authService.loginWithGoogleProfile(profile, device)) as LoginResult;
 
       const [updated] = await db.select().from(users).where(eq(users.id, existingUser.id));
       expect(updated.failedLoginCount).toBe(0);

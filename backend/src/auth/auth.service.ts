@@ -13,6 +13,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { SessionsService } from './sessions.service.js';
 import type { DeviceInfo } from './sessions.service.js';
 import type { GoogleProfile } from './google/google.strategy.js';
+import { MfaService } from './mfa/mfa.service.js';
 import { AuditLogService } from '../audit/audit-log.service.js';
 import { CategoriesService } from '../categories/categories.service.js';
 
@@ -36,6 +37,13 @@ export interface LoginResult {
   accessToken: string;
   refreshToken: string;
   user: { id: string; email: string; name: string; status: string };
+  mfaRequired?: never;
+}
+
+/** Spec 055: la cuenta tiene 2FA y todavía no hay sesión. */
+export interface MfaRequired {
+  mfaRequired: true;
+  mfaToken: string;
 }
 
 type UserRow = typeof users.$inferSelect;
@@ -49,6 +57,7 @@ export class AuthService {
     private readonly sessions: SessionsService,
     private readonly auditLog: AuditLogService,
     private readonly categories: CategoriesService,
+    private readonly mfa: MfaService,
   ) {}
 
   /**
@@ -151,7 +160,7 @@ export class AuthService {
    * La única excepción deliberada es el mensaje de bloqueo tras 5 fallos
    * (criterio 3, ver constante `LOCKED_ACCOUNT_MESSAGE` y su nota).
    */
-  async login(dto: LoginDto, device: DeviceInfo): Promise<LoginResult> {
+  async login(dto: LoginDto, device: DeviceInfo): Promise<LoginResult | MfaRequired> {
     const user = await this.db.query.users.findFirst({ where: eq(users.email, dto.email) });
 
     if (!user || !user.passwordHash) {
@@ -185,9 +194,17 @@ export class AuthService {
         .where(eq(users.id, user.id));
     }
 
-    await this.auditLog.record('login_success', { userId: user.id, ipAddress: device.ipAddress });
+    return this.completeLogin(user, device);
+  }
 
-    const tokens = await this.sessions.issueForUser(user.id, device);
+  /** Spec 055: con 2FA no se crea sesión aquí, solo el reto del segundo paso. */
+  private async completeLogin(user: UserRow, device: DeviceInfo): Promise<LoginResult | MfaRequired> {
+    if (user.totpEnabledAt) {
+      return { mfaRequired: true, mfaToken: await this.mfa.createChallenge(user.id) };
+    }
+
+    await this.auditLog.record('login_success', { userId: user.id, ipAddress: device.ipAddress });
+    const tokens = await this.sessions.issueForUser(user.id, device, true);
     return {
       ...tokens,
       user: { id: user.id, email: user.email, name: user.name, status: user.status },
@@ -230,7 +247,7 @@ export class AuthService {
    *    `ACTIVE` (Google ya ha verificado el email, a diferencia del registro
    *    por contraseña) y sin `passwordHash`.
    */
-  async loginWithGoogleProfile(profile: GoogleProfile, device: DeviceInfo): Promise<LoginResult> {
+  async loginWithGoogleProfile(profile: GoogleProfile, device: DeviceInfo): Promise<LoginResult | MfaRequired> {
     const existingLink = await this.db.query.oauthAccounts.findFirst({
       where: and(eq(oauthAccounts.provider, 'google'), eq(oauthAccounts.providerUserId, profile.googleId)),
     });
@@ -282,13 +299,7 @@ export class AuthService {
         .where(eq(users.id, user.id));
     }
 
-    await this.auditLog.record('login_success', { userId: user.id, ipAddress: device.ipAddress });
-
-    const tokens = await this.sessions.issueForUser(user.id, device);
-    return {
-      ...tokens,
-      user: { id: user.id, email: user.email, name: user.name, status: user.status },
-    };
+    return this.completeLogin(user, device);
   }
 
   /**
@@ -375,6 +386,7 @@ export class AuthService {
 
     // H5 criterio 2: tras el reset, todas las sesiones activas anteriores se cierran.
     await this.sessions.revokeAllForUser(token.userId, 'PASSWORD_RESET');
+    await this.mfa.invalidateChallenges(token.userId);
 
     await this.auditLog.record('password_reset', { userId: token.userId, ipAddress });
 

@@ -18,6 +18,8 @@ import { RateLimit, RateLimitGuard } from '../common/rate-limit.guard.js';
 import { AuthGuard } from './guards/auth.guard.js';
 import type { RequestUser } from './guards/require-active-user.guard.js';
 import { AuthService } from './auth.service.js';
+import { MfaService } from './mfa/mfa.service.js';
+import { VerifyMfaDto } from './mfa/dto/mfa.dto.js';
 import { SessionsService } from './sessions.service.js';
 import type { DeviceInfo } from './sessions.service.js';
 import { REFRESH_COOKIE_NAME, refreshCookieOptions } from './session-cookie.js';
@@ -36,6 +38,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly sessions: SessionsService,
     private readonly config: ConfigService,
+    private readonly mfa: MfaService,
   ) {}
 
   @Post('register')
@@ -66,7 +69,23 @@ export class AuthController {
   // usuarios legítimos que fallan la contraseña alguna vez.
   @RateLimit({ limit: 20, windowMs: 15 * 60 * 1000 })
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const { accessToken, refreshToken, user } = await this.authService.login(dto, deviceInfoFrom(req));
+    const result = await this.authService.login(dto, deviceInfoFrom(req));
+    if (result.mfaRequired) return result;
+    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, refreshCookieOptions(req));
+    return { accessToken: result.accessToken, user: result.user };
+  }
+
+  /** Spec 055: segundo paso del login, con contraseña o con Google. */
+  @Post('2fa/verify')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @RateLimit({ limit: 20, windowMs: 15 * 60 * 1000 })
+  async verifyMfa(@Body() dto: VerifyMfaDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const { accessToken, refreshToken, user } = await this.mfa.completeChallenge(
+      dto.mfaToken,
+      dto.code,
+      deviceInfoFrom(req),
+    );
     res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions(req));
     return { accessToken, user };
   }
@@ -113,11 +132,17 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(GoogleConfiguredGuard, PassportAuthGuard('google'))
   async googleCallback(@Req() req: Request & { user: GoogleProfile }, @Res() res: Response) {
-    const { accessToken, refreshToken } = await this.authService.loginWithGoogleProfile(
-      req.user,
-      deviceInfoFrom(req),
-    );
-    res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions(req));
+    const result = await this.authService.loginWithGoogleProfile(req.user, deviceInfoFrom(req));
+    const redirectUrl = new URL('/oauth-callback', this.config.getOrThrow<string>('FRONTEND_URL'));
+
+    // Spec 055: con 2FA no hay cookie ni token. El reto va en el fragmento,
+    // que el navegador no envía a ningún servidor.
+    if (result.mfaRequired) {
+      redirectUrl.hash = new URLSearchParams({ mfaToken: result.mfaToken }).toString();
+      res.redirect(redirectUrl.toString());
+      return;
+    }
+    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, refreshCookieOptions(req));
 
     // Esta ruta la visita el navegador con una navegación completa (Google
     // redirige aquí directamente, no es una llamada fetch del frontend), así
@@ -126,8 +151,7 @@ export class AuthController {
     // en memoria. Trade-off documentado en constitution.md: el token queda
     // brevemente visible en la URL/historial del navegador hasta que el
     // frontend lo retira de la barra de direcciones al leerlo.
-    const redirectUrl = new URL('/oauth-callback', this.config.getOrThrow<string>('FRONTEND_URL'));
-    redirectUrl.searchParams.set('accessToken', accessToken);
+    redirectUrl.searchParams.set('accessToken', result.accessToken);
     res.redirect(redirectUrl.toString());
   }
 

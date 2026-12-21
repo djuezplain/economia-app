@@ -306,3 +306,24 @@ No hay que configurar nada. La Raspberry necesita salida a internet hacia `query
 ```bash
 docker compose logs backend | grep -i cotizaci
 ```
+
+## Verificación en dos pasos (spec 055)
+
+Añade al `.env` del servidor una clave propia y reconstruye el backend:
+
+```
+TOTP_ENCRYPTION_KEY=<genera-con-openssl-rand--base64-32>
+```
+
+```bash
+docker compose up -d --build backend
+```
+
+- Sin la clave no se puede activar. **Si la pierdes o la cambias, las cuentas activadas no pueden entrar**: desactívalas con el comando de abajo. Guárdala separada de las copias de la base de datos.
+- Los códigos dependen de la hora: el servidor debe sincronizarla por NTP (`timedatectl status`).
+- Si alguien pierde el móvil y los códigos de recuperación:
+
+```bash
+docker compose exec backend node dist/scripts/disable-2fa.js <email>
+```
+

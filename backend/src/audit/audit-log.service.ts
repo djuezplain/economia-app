@@ -20,7 +20,11 @@ export type AuditAction =
   | 'session_revoked'
   | 'api_key_created'
   | 'api_key_revoked'
-  | 'api_key_first_used';
+  | 'api_key_first_used'
+  | 'mfa_enabled'
+  | 'mfa_disabled'
+  | 'mfa_failed'
+  | 'mfa_recovery_used';
 
 export interface RecordAuditEventParams {
   userId?: string | null;

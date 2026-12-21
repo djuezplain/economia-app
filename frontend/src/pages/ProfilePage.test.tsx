@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as mfaApi from '../api/mfa';
 import { ProfilePage } from './ProfilePage';
 import { AuthProvider } from '../auth/AuthContext';
 import * as authApi from '../api/auth';
@@ -23,6 +24,7 @@ const PROFILE: usersApi.UserProfile = {
 describe('ProfilePage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(mfaApi, 'getMfaStatus').mockResolvedValue({ enabled: false, recoveryCodesLeft: 0 });
     // La sección de claves (spec 053) carga su propia lista: aquí no interesa.
     vi.spyOn(apiKeysApi, 'listApiKeys').mockResolvedValue([]);
   });

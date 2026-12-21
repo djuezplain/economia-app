@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
 import { ApiError } from '../api/client';
 import { GOOGLE_LOGIN_URL } from '../api/auth';
+import { TwoFactorStep } from '../components/TwoFactorStep';
 
 export function LoginPage() {
   const { login, isOffline } = useAuth();
@@ -12,6 +13,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,8 +26,13 @@ export function LoginPage() {
     }
     setIsSubmitting(true);
     try {
-      await login(email, password);
-      navigate('/');
+      const pendingToken = await login(email, password);
+      if (pendingToken) {
+        setMfaToken(pendingToken);
+        setPassword('');
+      } else {
+        navigate('/');
+      }
     } catch (err) {
       // H4 criterio 2: el backend ya responde con un mensaje genérico que no
       // filtra si el email existe o si la cuenta está bloqueada — aquí solo
@@ -34,6 +41,10 @@ export function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (mfaToken) {
+    return <TwoFactorStep mfaToken={mfaToken} onSuccess={() => navigate('/')} onRestart={() => setMfaToken(null)} />;
   }
 
   return (

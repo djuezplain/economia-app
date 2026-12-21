@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { login as apiLogin, logout as apiLogout, refresh as apiRefresh } from '../api/auth';
-import type { AuthUser } from '../api/auth';
+import { login as apiLogin, logout as apiLogout, refresh as apiRefresh, verifyMfa as apiVerifyMfa } from '../api/auth';
+import type { AuthUser, LoginResponse } from '../api/auth';
 import { getProfile } from '../api/users';
 import { registerRefreshHandler, registerTokenGetter } from '../api/client';
 import { getAccessToken, setAccessToken } from './token-store';
@@ -112,8 +112,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function login(email: string, password: string): Promise<void> {
+  async function login(email: string, password: string): Promise<string | null> {
     const res = await apiLogin({ email, password });
+    if ('mfaRequired' in res) return res.mfaToken;
+    startSession(res);
+    return null;
+  }
+
+  async function completeTwoFactor(mfaToken: string, code: string): Promise<void> {
+    startSession(await apiVerifyMfa(mfaToken, code));
+  }
+
+  function startSession(res: LoginResponse): void {
     setAccessToken(res.accessToken);
     setUser(res.user);
     setIsAuthenticated(true);
@@ -144,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, isAuthenticated, isLoading, isOffline, login, logout, setSessionToken }),
+    () => ({ user, isAuthenticated, isLoading, isOffline, login, completeTwoFactor, logout, setSessionToken }),
     [user, isAuthenticated, isLoading, isOffline],
   );
 

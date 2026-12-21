@@ -6,6 +6,7 @@ import { getProfile, updateProfile, changePassword, deleteAccount } from '../api
 import type { UserProfile } from '../api/users';
 import { ApiError } from '../api/client';
 import { ApiKeysSection } from '../components/ApiKeysSection';
+import { TwoFactorSection } from '../components/TwoFactorSection';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../validators/password';
 
 const CURRENCIES = ['EUR', 'USD', 'GBP'];
@@ -350,6 +351,8 @@ export function ProfilePage() {
               </form>
             </div>
           </section>
+
+          <TwoFactorSection hasPassword={profile.hasPassword} />
 
           <ApiKeysSection />
 
