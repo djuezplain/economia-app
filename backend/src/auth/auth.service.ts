@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, eq, isNull } from 'drizzle-orm';
 import * as argon2 from 'argon2';
@@ -60,6 +60,12 @@ export class AuthService {
     private readonly mfa: MfaService,
   ) {}
 
+  private assertRegistrationEnabled(): void {
+    if (String(this.config.get('REGISTRATION_ENABLED')) !== 'true') {
+      throw new ForbiddenException('El registro de cuentas nuevas está deshabilitado.');
+    }
+  }
+
   /**
    * H1 (spec 001). No revela en la respuesta si el email ya existía (criterio 2):
    * siempre se responde igual; la diferencia solo la ve el dueño del email, por
@@ -67,6 +73,8 @@ export class AuthService {
    * global ya lo ha rechazado antes de llegar aquí (criterio 3).
    */
   async register(dto: RegisterDto): Promise<{ message: string }> {
+    this.assertRegistrationEnabled();
+
     const existing = await this.db.query.users.findFirst({
       where: eq(users.email, dto.email),
     });
@@ -271,6 +279,7 @@ export class AuthService {
         });
         user = existingUser;
       } else {
+        this.assertRegistrationEnabled();
         const [createdUser] = await this.db
           .insert(users)
           .values({

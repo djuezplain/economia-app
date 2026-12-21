@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -132,8 +133,16 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(GoogleConfiguredGuard, PassportAuthGuard('google'))
   async googleCallback(@Req() req: Request & { user: GoogleProfile }, @Res() res: Response) {
-    const result = await this.authService.loginWithGoogleProfile(req.user, deviceInfoFrom(req));
     const redirectUrl = new URL('/oauth-callback', this.config.getOrThrow<string>('FRONTEND_URL'));
+    let result;
+    try {
+      result = await this.authService.loginWithGoogleProfile(req.user, deviceInfoFrom(req));
+    } catch (err) {
+      // Registro cerrado: sin token en la URL, el frontend muestra su pantalla de error.
+      if (!(err instanceof ForbiddenException)) throw err;
+      res.redirect(redirectUrl.toString());
+      return;
+    }
 
     // Spec 055: con 2FA no hay cookie ni token. El reto va en el fragmento,
     // que el navegador no envía a ningún servidor.

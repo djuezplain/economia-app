@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
+import { REGISTRATION_ENABLED } from '../registration';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { listCategories } from '../api/categories';
 import type { Category } from '../api/categories';
@@ -297,7 +298,12 @@ export function HomePage() {
 
       {!isLoading && !isAuthenticated && (
         <p>
-          <Link to="/register">Crear cuenta</Link> · <Link to="/login">Iniciar sesión</Link>
+          {REGISTRATION_ENABLED && (
+            <>
+              <Link to="/register">Crear cuenta</Link> ·{' '}
+            </>
+          )}
+          <Link to="/login">Iniciar sesión</Link>
         </p>
       )}
     </main>

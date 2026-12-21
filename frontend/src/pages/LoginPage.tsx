@@ -5,6 +5,7 @@ import { useAuth } from '../auth/auth-context';
 import { ApiError } from '../api/client';
 import { GOOGLE_LOGIN_URL } from '../api/auth';
 import { TwoFactorStep } from '../components/TwoFactorStep';
+import { REGISTRATION_ENABLED } from '../registration';
 
 export function LoginPage() {
   const { login, isOffline } = useAuth();
@@ -92,9 +93,11 @@ export function LoginPage() {
         <a href={GOOGLE_LOGIN_URL}>Continuar con Google</a>
       </p>
 
-      <p>
-        ¿No tienes cuenta? <Link to="/register">Crear cuenta</Link>
-      </p>
+      {REGISTRATION_ENABLED && (
+        <p>
+          ¿No tienes cuenta? <Link to="/register">Crear cuenta</Link>
+        </p>
+      )}
     </main>
   );
 }

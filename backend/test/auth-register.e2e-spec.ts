@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { eq } from 'drizzle-orm';
@@ -88,5 +89,21 @@ describe('POST /auth/register (e2e) — spec 001 H1', () => {
       .post('/auth/register')
       .send({ email: 'no-es-un-email', password: 'unaClaveSegura123', name: 'X' })
       .expect(400);
+  });
+
+  it('con el registro cerrado responde 403 y no crea nada', async () => {
+    const config = app.get(ConfigService);
+    const get = config.get.bind(config);
+    const spy = vi
+      .spyOn(config, 'get')
+      .mockImplementation((key: string) => (key === 'REGISTRATION_ENABLED' ? false : get(key)));
+
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: 'ana@example.com', password: 'unaClaveSegura123', name: 'Ana' })
+      .expect(403);
+
+    expect(await db.select().from(users)).toHaveLength(0);
+    spy.mockRestore();
   });
 });

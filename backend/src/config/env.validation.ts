@@ -27,6 +27,8 @@ export const envValidationSchema = Joi.object({
   // aquí. En producción, volumen de Docker (mismo criterio que `backups/`
   // de `deploy/backup.sh`).
   SCHEDULED_EXPORT_LOCAL_DIR: Joi.string().default('./scheduled-exports'),
+  // Alta de cuentas nuevas (formulario y Google). Cerrada salvo que se pida.
+  REGISTRATION_ENABLED: Joi.boolean().default(false),
   MAIL_FROM: Joi.string().email().required(),
   FRONTEND_URL: Joi.string().uri().default('http://localhost:5173'),
 });
