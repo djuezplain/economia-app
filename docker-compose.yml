@@ -70,6 +70,8 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:?falta FRONTEND_URL en .env}
       REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
       PORT: 3000
+      # Spec 056: solo se aceptan X-Forwarded-* desde `cloudflared` (IP fija, abajo).
+      TRUSTED_PROXY: 172.31.250.250
     ports:
       - "3000:3000"
     volumes:
@@ -110,6 +112,15 @@ services:
       - backend
     profiles:
       - tunnel
+    networks:
+      default:
+        ipv4_address: 172.31.250.250
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
 
 volumes:
   postgres_data:

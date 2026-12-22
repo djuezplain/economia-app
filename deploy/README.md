@@ -230,6 +230,20 @@ Necesitas un dominio propio (cualquier registrador vale, el más barato sirve) a
 
 Para quitarlo más adelante: deja `CLOUDFLARE_TUNNEL_TOKEN` vacío, borra el túnel en el dashboard de Cloudflare, y vuelve a arrancar sin `--profile tunnel` (`docker compose up -d`) — el resto del despliegue sigue funcionando igual, solo en LAN.
 
+El backend solo hace caso a las cabeceras `X-Forwarded-*` que llegan desde `cloudflared`, que tiene una IP fija en la red de Docker (`172.31.250.250`). Así la IP del registro de actividad no se puede falsear. Si pones otro proxy delante, cambia `TRUSTED_PROXY` en `docker-compose.yml`.
+
+Al actualizar desde una versión sin esta red fija, hay que recrear los contenedores una vez (los datos se conservan en su volumen):
+
+```bash
+docker compose --profile tunnel down
+```
+
+```bash
+docker compose --profile tunnel up -d --build
+```
+
+Sin túnel, quita `--profile tunnel` de los dos comandos.
+
 ## 10. Exportar a Google Drive (opcional)
 
 Opcional (spec 032, H4). Además de descargar el export como fichero, la app puede guardarlo directamente en una carpeta ("Economía App") dentro de tu propio Google Drive. Usa las mismas credenciales OAuth (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`) que el login con Google, así que si ya lo tienes configurado, es solo añadir una Redirect URI más y una clave de cifrado nueva.

@@ -1,3 +1,4 @@
+import { AuditModule } from '../audit/audit.module.js';
 import { Module } from '@nestjs/common';
 import { AuthGuardModule } from '../auth/guards/auth-guard.module.js';
 import { DataImportController } from './data-import.controller.js';
@@ -13,7 +14,7 @@ import { DataImportService } from './data-import.service.js';
  * responsabilidad muy distinta a fusionar un export completo ya tipado.
  */
 @Module({
-  imports: [AuthGuardModule],
+  imports: [AuditModule, AuthGuardModule],
   controllers: [DataImportController],
   providers: [DataImportService],
 })

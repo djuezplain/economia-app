@@ -1,3 +1,4 @@
+import { AuditLogService } from '../audit/audit-log.service.js';
 import {
   ArgumentsHost,
   BadRequestException,
@@ -49,7 +50,10 @@ const uploadInterceptor = FileInterceptor('file', {
 @UseGuards(AuthGuard, RequireActiveUserGuard)
 @UseFilters(ImportTooLargeFilter)
 export class DataImportController {
-  constructor(private readonly dataImportService: DataImportService) {}
+  constructor(
+    private readonly dataImportService: DataImportService,
+    private readonly audit: AuditLogService,
+  ) {}
 
   @Post('preview')
   @UseInterceptors(uploadInterceptor)
@@ -59,8 +63,10 @@ export class DataImportController {
 
   @Post('confirm')
   @UseInterceptors(uploadInterceptor)
-  confirm(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request & { user: RequestUser }) {
-    return withTempFile(file, (upload) => this.dataImportService.confirm(req.user.id, upload));
+  async confirm(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request & { user: RequestUser }) {
+    const summary = await withTempFile(file, (upload) => this.dataImportService.confirm(req.user.id, upload));
+    await this.audit.record('data_restored', { userId: req.user.id, ipAddress: req.ip });
+    return summary;
   }
 }
 

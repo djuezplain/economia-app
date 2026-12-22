@@ -1,3 +1,4 @@
+import { AuditModule } from '../audit/audit.module.js';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthGuardModule } from '../auth/guards/auth-guard.module.js';
@@ -19,7 +20,7 @@ import { GoogleDriveService } from './google-drive.service.js';
  * exportación entre H1 y H4.
  */
 @Module({
-  imports: [AuthModule, AuthGuardModule, UsersModule],
+  imports: [AuditModule, AuthModule, AuthGuardModule, UsersModule],
   controllers: [GoogleDriveOAuthController, GoogleDriveController],
   providers: [GoogleDriveService, GoogleDriveConfiguredGuard],
   // Spec 032 H5, plan.md §11.8: la exportación programada con destino

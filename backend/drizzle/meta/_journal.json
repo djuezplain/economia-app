@@ -281,6 +281,13 @@
       "when": 1797785742472,
       "tag": "0039_add_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797884075469,
+      "tag": "0040_audit_activity_index",
+      "breakpoints": true
     }
   ]
 }

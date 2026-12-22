@@ -1,3 +1,4 @@
+import { AuditModule } from '../audit/audit.module.js';
 import { Module } from '@nestjs/common';
 import { AuthGuardModule } from '../auth/guards/auth-guard.module.js';
 import { UsersModule } from '../users/users.module.js';
@@ -13,7 +14,7 @@ import { ScheduledExportsScheduler } from './scheduled-exports.scheduler.js';
  * duplicar nada de H4).
  */
 @Module({
-  imports: [AuthGuardModule, UsersModule, GoogleDriveModule],
+  imports: [AuditModule, AuthGuardModule, UsersModule, GoogleDriveModule],
   controllers: [ScheduledExportsController],
   providers: [ScheduledExportsService, ScheduledExportsScheduler],
 })

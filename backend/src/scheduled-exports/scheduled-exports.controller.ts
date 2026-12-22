@@ -1,3 +1,4 @@
+import { AuditLogService } from '../audit/audit-log.service.js';
 import { Body, Controller, Delete, Get, HttpCode, Put, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthGuard } from '../auth/guards/auth.guard.js';
@@ -10,7 +11,10 @@ import { SaveScheduledExportDto } from './dto/save-scheduled-export.dto.js';
 @Controller('scheduled-exports')
 @UseGuards(AuthGuard, RequireActiveUserGuard)
 export class ScheduledExportsController {
-  constructor(private readonly scheduledExportsService: ScheduledExportsService) {}
+  constructor(
+    private readonly scheduledExportsService: ScheduledExportsService,
+    private readonly audit: AuditLogService,
+  ) {}
 
   /**
    * `@Res()` en vez de simplemente devolver el valor: Nest trata un
@@ -29,13 +33,16 @@ export class ScheduledExportsController {
   }
 
   @Put()
-  save(@Body() dto: SaveScheduledExportDto, @Req() req: Request & { user: RequestUser }) {
-    return this.scheduledExportsService.save(req.user.id, dto);
+  async save(@Body() dto: SaveScheduledExportDto, @Req() req: Request & { user: RequestUser }) {
+    const saved = await this.scheduledExportsService.save(req.user.id, dto);
+    await this.audit.record('scheduled_export_changed', { userId: req.user.id, ipAddress: req.ip });
+    return saved;
   }
 
   @Delete()
   @HttpCode(204)
   async disable(@Req() req: Request & { user: RequestUser }): Promise<void> {
     await this.scheduledExportsService.disable(req.user.id);
+    await this.audit.record('scheduled_export_disabled', { userId: req.user.id, ipAddress: req.ip });
   }
 }

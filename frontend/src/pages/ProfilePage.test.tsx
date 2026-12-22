@@ -7,6 +7,7 @@ import { ProfilePage } from './ProfilePage';
 import { AuthProvider } from '../auth/AuthContext';
 import * as authApi from '../api/auth';
 import * as usersApi from '../api/users';
+import * as activityApi from '../api/activity';
 import * as apiKeysApi from '../api/api-keys';
 import { ApiError } from '../api/client';
 
@@ -27,6 +28,7 @@ describe('ProfilePage', () => {
     vi.spyOn(mfaApi, 'getMfaStatus').mockResolvedValue({ enabled: false, recoveryCodesLeft: 0 });
     // La sección de claves (spec 053) carga su propia lista: aquí no interesa.
     vi.spyOn(apiKeysApi, 'listApiKeys').mockResolvedValue([]);
+    vi.spyOn(activityApi, 'listActivity').mockResolvedValue({ events: [], hasMore: false });
   });
 
   function renderPage() {

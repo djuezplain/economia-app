@@ -37,6 +37,6 @@ export class GoogleSheetsImportController {
 
   @Post('run')
   runNow(@Req() req: Request & { user: RequestUser }) {
-    return this.googleSheetsImport.runNow(req.user.id);
+    return this.googleSheetsImport.runNow(req.user.id, req.ip);
   }
 }
