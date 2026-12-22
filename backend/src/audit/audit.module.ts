@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuditLogService } from './audit-log.service.js';
+import { AuditRetentionScheduler } from './audit-retention.scheduler.js';
 
 /**
  * No es `@Global()` (a diferencia de `DbModule`): se importa explícitamente
@@ -8,7 +9,7 @@ import { AuditLogService } from './audit-log.service.js';
  * encadenar reexports entre módulos de feature.
  */
 @Module({
-  providers: [AuditLogService],
+  providers: [AuditLogService, AuditRetentionScheduler],
   exports: [AuditLogService],
 })
 export class AuditModule {}

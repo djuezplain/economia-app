@@ -1,3 +1,4 @@
+import { AuditModule } from '../audit/audit.module.js';
 import { Module } from '@nestjs/common';
 import { AuthGuardModule } from '../auth/guards/auth-guard.module.js';
 import { StockImportController } from './stock-import.controller.js';
@@ -10,7 +11,7 @@ import { StockImportService } from './stock-import.service.js';
  * `DB` (global), sin depender de `WealthModule`.
  */
 @Module({
-  imports: [AuthGuardModule],
+  imports: [AuditModule, AuthGuardModule],
   controllers: [StockImportController],
   providers: [StockImportService],
 })

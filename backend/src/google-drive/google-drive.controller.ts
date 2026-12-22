@@ -1,3 +1,4 @@
+import { AuditLogService } from '../audit/audit-log.service.js';
 import { Controller, Delete, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthGuard } from '../auth/guards/auth.guard.js';
@@ -16,7 +17,10 @@ import { GoogleDriveService } from './google-drive.service.js';
 @Controller('drive')
 @UseGuards(AuthGuard, RequireActiveUserGuard, GoogleDriveConfiguredGuard)
 export class GoogleDriveController {
-  constructor(private readonly googleDrive: GoogleDriveService) {}
+  constructor(
+    private readonly googleDrive: GoogleDriveService,
+    private readonly audit: AuditLogService,
+  ) {}
 
   @Get('connection')
   async getConnection(@Req() req: Request & { user: RequestUser }): Promise<{ connected: boolean }> {
@@ -28,10 +32,11 @@ export class GoogleDriveController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async disconnect(@Req() req: Request & { user: RequestUser }): Promise<void> {
     await this.googleDrive.disconnect(req.user.id);
+    await this.audit.record('drive_disconnected', { userId: req.user.id, ipAddress: req.ip });
   }
 
   @Post('export')
   async export(@Req() req: Request & { user: RequestUser }): Promise<{ fileId: string; webViewLink: string }> {
-    return this.googleDrive.exportToDrive(req.user.id);
+    return this.googleDrive.exportToDrive(req.user.id, req.ip);
   }
 }

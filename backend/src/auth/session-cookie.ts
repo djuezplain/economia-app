@@ -20,7 +20,7 @@ export const ACCESS_TOKEN_TTL = '15m';
  * desloguea, y que `GET /auth/drive/connect`, que depende explícitamente
  * de esta cookie, redirigía siempre a /login). `req.secure` refleja la
  * conexión real petición a petición — `true` con HTTPS directo o, gracias
- * a `app.set('trust proxy', true)` en `main.ts`, también con HTTPS
+ * `TRUSTED_PROXY` (`config/trust-proxy.ts`), también con HTTPS
  * terminado en un proxy delante que reenvíe `X-Forwarded-Proto: https`
  * (el caso del Cloudflare Tunnel opcional, deploy/README.md §9) — y
  * `false` en LAN por HTTP plano, que es exactamente cuándo el navegador sí

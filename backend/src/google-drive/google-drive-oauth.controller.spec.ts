@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type { JwtService } from '@nestjs/jwt';
 import type { Request, Response } from 'express';
+import type { AuditLogService } from '../audit/audit-log.service.js';
 import { GoogleDriveOAuthController } from './google-drive-oauth.controller.js';
 import type { GoogleDriveService } from './google-drive.service.js';
 import type { SessionsService } from '../auth/sessions.service.js';
@@ -23,18 +24,22 @@ describe('GoogleDriveOAuthController', () => {
   let sessions: { verifyActive: ReturnType<typeof vi.fn> };
   let jwt: { signAsync: ReturnType<typeof vi.fn>; verifyAsync: ReturnType<typeof vi.fn> };
   let config: { getOrThrow: ReturnType<typeof vi.fn> };
+  let audit: { record: ReturnType<typeof vi.fn> };
   let controller: GoogleDriveOAuthController;
+  const callbackReq = { ip: '203.0.113.5' } as unknown as Request;
 
   beforeEach(() => {
     googleDrive = { buildAuthUrl: vi.fn(), saveConnectionFromCode: vi.fn() };
     sessions = { verifyActive: vi.fn() };
     jwt = { signAsync: vi.fn(), verifyAsync: vi.fn() };
     config = { getOrThrow: vi.fn().mockReturnValue(FRONTEND_URL) };
+    audit = { record: vi.fn() };
     controller = new GoogleDriveOAuthController(
       googleDrive as unknown as GoogleDriveService,
       sessions as unknown as SessionsService,
       jwt as unknown as JwtService,
       config as unknown as ConfigService,
+      audit as unknown as AuditLogService,
     );
   });
 
@@ -84,7 +89,7 @@ describe('GoogleDriveOAuthController', () => {
     it('si Google devuelve un error (usuario canceló el consentimiento), redirige con error=access_denied', async () => {
       const res = fakeResponse();
 
-      await controller.callback('code-x', 'state-x', 'access_denied', res);
+      await controller.callback('code-x', 'state-x', 'access_denied', callbackReq, res);
 
       expect(res.redirect).toHaveBeenCalledWith(`${FRONTEND_URL}/backup?driveConnected=0&error=access_denied`);
       expect(googleDrive.saveConnectionFromCode).not.toHaveBeenCalled();
@@ -93,7 +98,7 @@ describe('GoogleDriveOAuthController', () => {
     it('sin code o sin state, redirige con error=access_denied', async () => {
       const res = fakeResponse();
 
-      await controller.callback(undefined, undefined, undefined, res);
+      await controller.callback(undefined, undefined, undefined, callbackReq, res);
 
       expect(res.redirect).toHaveBeenCalledWith(`${FRONTEND_URL}/backup?driveConnected=0&error=access_denied`);
     });
@@ -102,7 +107,7 @@ describe('GoogleDriveOAuthController', () => {
       jwt.verifyAsync.mockRejectedValue(new Error('jwt expired'));
       const res = fakeResponse();
 
-      await controller.callback('code-x', 'state-invalido', undefined, res);
+      await controller.callback('code-x', 'state-invalido', undefined, callbackReq, res);
 
       expect(res.redirect).toHaveBeenCalledWith(`${FRONTEND_URL}/backup?driveConnected=0&error=state`);
       expect(googleDrive.saveConnectionFromCode).not.toHaveBeenCalled();
@@ -113,10 +118,11 @@ describe('GoogleDriveOAuthController', () => {
       googleDrive.saveConnectionFromCode.mockResolvedValue({ ok: false, reason: 'no_refresh_token' });
       const res = fakeResponse();
 
-      await controller.callback('code-x', 'state-valido', undefined, res);
+      await controller.callback('code-x', 'state-valido', undefined, callbackReq, res);
 
       expect(googleDrive.saveConnectionFromCode).toHaveBeenCalledWith('user-123', 'code-x');
       expect(res.redirect).toHaveBeenCalledWith(`${FRONTEND_URL}/backup?driveConnected=0&error=no_refresh_token`);
+      expect(audit.record).not.toHaveBeenCalled();
     });
 
     it('con éxito, redirige a /backup?driveConnected=1', async () => {
@@ -124,9 +130,10 @@ describe('GoogleDriveOAuthController', () => {
       googleDrive.saveConnectionFromCode.mockResolvedValue({ ok: true });
       const res = fakeResponse();
 
-      await controller.callback('code-x', 'state-valido', undefined, res);
+      await controller.callback('code-x', 'state-valido', undefined, callbackReq, res);
 
       expect(res.redirect).toHaveBeenCalledWith(`${FRONTEND_URL}/backup?driveConnected=1`);
+      expect(audit.record).toHaveBeenCalledWith('drive_connected', { userId: 'user-123', ipAddress: '203.0.113.5' });
     });
   });
 });

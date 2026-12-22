@@ -4,6 +4,7 @@ import { MailModule } from '../mail/mail.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { SessionsController } from './sessions.controller.js';
 import { ProfileController } from './profile.controller.js';
+import { ActivityController } from './activity.controller.js';
 import { UsersService } from './users.service.js';
 import { AccountArchiveService } from './account-archive.service.js';
 
@@ -21,7 +22,7 @@ import { AccountArchiveService } from './account-archive.service.js';
  */
 @Module({
   imports: [AuthModule, MailModule, AuditModule],
-  controllers: [SessionsController, ProfileController],
+  controllers: [SessionsController, ProfileController, ActivityController],
   providers: [UsersService, AccountArchiveService],
   // Spec 032 H4 (plan.md §9.8): GoogleDriveModule reutiliza
   // `UsersService.exportData()` para no duplicar la construcción del

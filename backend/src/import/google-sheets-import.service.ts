@@ -1,3 +1,4 @@
+import { AuditLogService } from '../audit/audit-log.service.js';
 import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { DB } from '../db/db.module.js';
@@ -35,6 +36,7 @@ export class GoogleSheetsImportService {
     @Inject(DB) private readonly db: Database,
     private readonly googleSheetsService: GoogleSheetsService,
     private readonly importService: ImportService,
+    private readonly audit: AuditLogService,
   ) {}
 
   async getConfig(userId: string): Promise<GoogleSheetsImportConfigView> {
@@ -84,16 +86,16 @@ export class GoogleSheetsImportService {
   }
 
   /** H2: ejecución manual — 400 sin hoja configurada, 409 si ya hay una en curso para este usuario. */
-  async runNow(userId: string): Promise<ImportConfirmResult> {
+  async runNow(userId: string, ipAddress?: string): Promise<ImportConfirmResult> {
     const existing = await this.findByUserId(userId);
     if (!existing) {
       throw new BadRequestException('Configura primero tu Google Sheet antes de poder importar.');
     }
-    return this.executeImport(existing);
+    return this.executeImport(existing, ipAddress);
   }
 
   /** Usado también por el scheduler (plan.md §6) — un fallo se guarda en `lastRunError` y se relanza para que quien llama decida cómo tratarlo. */
-  async executeImport(config: GoogleSheetsImportConfig): Promise<ImportConfirmResult> {
+  async executeImport(config: GoogleSheetsImportConfig, ipAddress?: string): Promise<ImportConfirmResult> {
     if (this.runningUserIds.has(config.userId)) {
       throw new ConflictException('Ya hay una importación en curso para esta cuenta.');
     }
@@ -106,6 +108,9 @@ export class GoogleSheetsImportService {
         .update(googleSheetsImportConfigs)
         .set({ lastRunAt: new Date(), lastRunResult: result, lastRunError: null, updatedAt: new Date() })
         .where(eq(googleSheetsImportConfigs.id, config.id));
+      // Spec 056: se repite cada 4 horas, así que solo cuenta si ha cambiado algo.
+      const changed = [result.income, result.expense].some((r) => r.importedCount + r.updatedAmountCount > 0);
+      if (changed) await this.audit.record('data_imported', { userId: config.userId, ipAddress });
       return result;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Fallo desconocido al importar desde Google Sheets.';

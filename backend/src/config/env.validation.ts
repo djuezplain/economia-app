@@ -29,6 +29,8 @@ export const envValidationSchema = Joi.object({
   SCHEDULED_EXPORT_LOCAL_DIR: Joi.string().default('./scheduled-exports'),
   // Alta de cuentas nuevas (formulario y Google). Cerrada salvo que se pida.
   REGISTRATION_ENABLED: Joi.boolean().default(false),
+  // Spec 056: IP o subred del proxy cuyas cabeceras X-Forwarded-* se aceptan.
+  TRUSTED_PROXY: Joi.string().allow('').default(''),
   MAIL_FROM: Joi.string().email().required(),
   FRONTEND_URL: Joi.string().uri().default('http://localhost:5173'),
 });

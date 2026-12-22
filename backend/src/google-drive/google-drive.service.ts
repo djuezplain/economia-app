@@ -1,3 +1,4 @@
+import { AuditLogService } from '../audit/audit-log.service.js';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createReadStream, promises as fs } from 'node:fs';
@@ -27,6 +28,7 @@ export class GoogleDriveService {
     private readonly config: ConfigService,
     private readonly archives: AccountArchiveService,
     @Inject(DB) private readonly db: Database,
+    private readonly audit: AuditLogService,
   ) {}
 
   /**
@@ -99,7 +101,7 @@ export class GoogleDriveService {
    * spec 048, el `.zip` de `AccountArchiveService` (datos y documentos) — a
    * la carpeta propia de la app en su Drive, creándola si hiciera falta.
    */
-  async exportToDrive(userId: string): Promise<{ fileId: string; webViewLink: string }> {
+  async exportToDrive(userId: string, ipAddress?: string): Promise<{ fileId: string; webViewLink: string }> {
     const connection = await this.getConnectionRow(userId);
     if (!connection) {
       throw new NotFoundException('Conecta Google Drive primero.');
@@ -114,7 +116,9 @@ export class GoogleDriveService {
     const tempFile = path.join(tmpdir(), `economia-drive-${randomUUID()}.zip`);
     try {
       const { sizeBytes } = await this.archives.writeArchive(userId, tempFile);
-      return await this.uploadResumable(client, folderId, archiveFilename(), tempFile, sizeBytes);
+      const uploaded = await this.uploadResumable(client, folderId, archiveFilename(), tempFile, sizeBytes);
+      await this.audit.record('drive_exported', { userId, ipAddress });
+      return uploaded;
     } finally {
       await fs.rm(tempFile, { force: true });
     }

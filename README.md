@@ -84,3 +84,6 @@ Progreso detallado y checklist tarea a tarea de cada spec cerrada: `specs/001-au
 
 Opcional, desde «Tu perfil», con Google Authenticator u otra app TOTP. Necesita `TOTP_ENCRYPTION_KEY` en el backend; ver `deploy/README.md` y `specs/055-2fa/`.
 
+## Actividad de la cuenta
+
+En «Tu perfil» cada usuario ve sus eventos de seguridad y las entradas y salidas de sus datos de los últimos 12 meses. La IP solo es fiable si `TRUSTED_PROXY` está bien configurada (vacía sin proxy inverso). Ver `specs/056-registro-auditoria/`.

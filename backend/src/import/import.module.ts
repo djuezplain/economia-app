@@ -1,3 +1,4 @@
+import { AuditModule } from '../audit/audit.module.js';
 import { Module } from '@nestjs/common';
 import { AuthGuardModule } from '../auth/guards/auth-guard.module.js';
 import { RecurringTransactionsModule } from '../recurring-transactions/recurring-transactions.module.js';
@@ -20,7 +21,7 @@ import { ImportService } from './import.service.js';
  * conciliar los recibos recurrentes con lo recién importado (plan.md §3.3).
  */
 @Module({
-  imports: [AuthGuardModule, RecurringTransactionsModule],
+  imports: [AuditModule, AuthGuardModule, RecurringTransactionsModule],
   controllers: [ImportController, GoogleSheetsImportController],
   providers: [ImportService, GoogleSheetsService, GoogleSheetsImportService, GoogleSheetsConfiguredGuard, GoogleSheetsImportScheduler],
 })

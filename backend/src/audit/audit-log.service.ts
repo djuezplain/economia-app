@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { and, desc, eq, lt, sql } from 'drizzle-orm';
 import { DB } from '../db/db.module.js';
 import type { Database } from '../db/db.module.js';
 import { auditLogs } from '../db/schema/index.js';
@@ -24,7 +25,19 @@ export type AuditAction =
   | 'mfa_enabled'
   | 'mfa_disabled'
   | 'mfa_failed'
-  | 'mfa_recovery_used';
+  | 'mfa_recovery_used'
+  // Spec 056: entrada y salida de datos económicos.
+  | 'data_exported'
+  | 'data_restored'
+  | 'data_imported'
+  | 'drive_exported'
+  | 'drive_connected'
+  | 'drive_disconnected'
+  | 'scheduled_export_changed'
+  | 'scheduled_export_disabled';
+
+const PAGE_SIZE = 50;
+const RETENTION_MONTHS = 12;
 
 export interface RecordAuditEventParams {
   userId?: string | null;
@@ -55,5 +68,33 @@ export class AuditLogService {
     } catch (err) {
       this.logger.error(`No se ha podido registrar el evento de auditoría "${action}".`, err as Error);
     }
+  }
+
+  /** Spec 056: los eventos del usuario, del más reciente al más antiguo. */
+  async list(userId: string, before?: string) {
+    const own = eq(auditLogs.userId, userId);
+    if (before) {
+      const cursor = await this.db.query.auditLogs.findFirst({ where: and(own, eq(auditLogs.id, before)), columns: { id: true } });
+      if (!cursor) throw new BadRequestException('Cursor no válido.');
+    }
+    const rows = await this.db
+      .select({ id: auditLogs.id, action: auditLogs.action, ipAddress: auditLogs.ipAddress, createdAt: auditLogs.createdAt })
+      .from(auditLogs)
+      // La comparación se hace en la base de datos: `Date` pierde los microsegundos.
+      .where(
+        before
+          ? and(own, sql`(${auditLogs.createdAt}, ${auditLogs.id}) < (select created_at, id from audit_logs where id = ${before})`)
+          : own,
+      )
+      .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
+      .limit(PAGE_SIZE + 1);
+    return { events: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE };
+  }
+
+  /** Spec 056: borra lo que supera el plazo de conservación, tenga usuario o no. */
+  async purgeExpired(now = new Date()): Promise<void> {
+    const cutoff = new Date(now);
+    cutoff.setUTCMonth(cutoff.getUTCMonth() - RETENTION_MONTHS);
+    await this.db.delete(auditLogs).where(lt(auditLogs.createdAt, cutoff));
   }
 }

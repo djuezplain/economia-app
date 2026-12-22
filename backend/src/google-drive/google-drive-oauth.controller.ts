@@ -1,3 +1,4 @@
+import { AuditLogService } from '../audit/audit-log.service.js';
 import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -29,6 +30,7 @@ export class GoogleDriveOAuthController {
     private readonly sessions: SessionsService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly audit: AuditLogService,
   ) {}
 
   @Get('connect')
@@ -58,6 +60,7 @@ export class GoogleDriveOAuthController {
     @Query('code') code: string | undefined,
     @Query('state') state: string | undefined,
     @Query('error') error: string | undefined,
+    @Req() req: Request,
     @Res() res: Response,
   ) {
     // El usuario ha cancelado el consentimiento en la pantalla de Google.
@@ -80,6 +83,7 @@ export class GoogleDriveOAuthController {
       res.redirect(this.frontendUrl('/backup', { driveConnected: '0', error: result.reason }));
       return;
     }
+    await this.audit.record('drive_connected', { userId, ipAddress: req.ip });
     res.redirect(this.frontendUrl('/backup', { driveConnected: '1' }));
   }
 

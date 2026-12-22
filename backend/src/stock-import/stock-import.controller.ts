@@ -1,3 +1,4 @@
+import { AuditLogService } from '../audit/audit-log.service.js';
 import { BadRequestException, Body, Controller, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
@@ -14,7 +15,10 @@ const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 @Controller('stock-import')
 @UseGuards(AuthGuard, RequireActiveUserGuard)
 export class StockImportController {
-  constructor(private readonly stockImportService: StockImportService) {}
+  constructor(
+    private readonly stockImportService: StockImportService,
+    private readonly audit: AuditLogService,
+  ) {}
 
   @Post('preview')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_SIZE_BYTES } }))
@@ -29,13 +33,15 @@ export class StockImportController {
 
   @Post('confirm')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_SIZE_BYTES } }))
-  confirm(
+  async confirm(
     @UploadedFile() file: Express.Multer.File | undefined,
     @Body() options: StockImportOptionsDto,
     @Req() req: Request & { user: RequestUser },
   ) {
     assertCsvFile(file);
-    return this.stockImportService.confirm(req.user.id, file.buffer, options);
+    const summary = await this.stockImportService.confirm(req.user.id, file.buffer, options);
+    await this.audit.record('data_imported', { userId: req.user.id, ipAddress: req.ip });
+    return summary;
   }
 }
 

@@ -1,3 +1,4 @@
+import { AuditLogService } from '../audit/audit-log.service.js';
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { pipeline } from 'node:stream/promises';
@@ -24,6 +25,7 @@ export class ProfileController {
   constructor(
     private readonly users: UsersService,
     private readonly archive: AccountArchiveService,
+    private readonly audit: AuditLogService,
   ) {}
 
   @Get()
@@ -43,8 +45,10 @@ export class ProfileController {
   }
 
   @Get('export')
-  exportData(@Req() req: Request & { user: RequestUser }) {
-    return this.users.exportData(req.user.id);
+  async exportData(@Req() req: Request & { user: RequestUser }) {
+    const data = await this.users.exportData(req.user.id);
+    await this.audit.record('data_exported', { userId: req.user.id, ipAddress: req.ip });
+    return data;
   }
 
   /**
@@ -55,6 +59,7 @@ export class ProfileController {
   @Get('export/archive')
   async exportArchive(@Req() req: Request & { user: RequestUser }, @Res() res: Response): Promise<void> {
     const { stream } = await this.archive.createArchive(req.user.id);
+    await this.audit.record('data_exported', { userId: req.user.id, ipAddress: req.ip });
     res.set({
       'Content-Type': 'application/zip',
       'Content-Disposition': `attachment; filename="${archiveFilename()}"`,

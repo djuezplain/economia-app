@@ -5,6 +5,7 @@ import { useAuth } from '../auth/auth-context';
 import { getProfile, updateProfile, changePassword, deleteAccount } from '../api/users';
 import type { UserProfile } from '../api/users';
 import { ApiError } from '../api/client';
+import { ActivitySection } from '../components/ActivitySection';
 import { ApiKeysSection } from '../components/ApiKeysSection';
 import { TwoFactorSection } from '../components/TwoFactorSection';
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../validators/password';
@@ -353,6 +354,8 @@ export function ProfilePage() {
           </section>
 
           <TwoFactorSection hasPassword={profile.hasPassword} />
+
+          <ActivitySection locale={profile.locale} />
 
           <ApiKeysSection />
 

@@ -128,7 +128,7 @@ export const auditLogs = pgTable('audit_logs', {
   action: varchar('action', { length: 64 }).notNull(),
   ipAddress: varchar('ip_address', { length: 45 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => [index('audit_logs_user_created_idx').on(table.userId, table.createdAt.desc(), table.id.desc())]);
 
 /**
  * Spec 053 (plan.md §1): claves de acceso personales de solo lectura. Solo se
