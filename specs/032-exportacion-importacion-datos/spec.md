@@ -54,6 +54,7 @@ Como usuario quiero poder enviar el fichero de exportación (H1) directamente a 
 - Criterio 5: tras un envío correcto, se confirma en pantalla (p. ej. enlace al fichero en Drive). Si falla (p. ej. token de Drive caducado o revocado desde fuera de la app, cuota excedida), se muestra un error claro y no se pierde la posibilidad de seguir usando la descarga local con normalidad.
 - Criterio 6: existe una forma de desconectar Google Drive desde la misma pantalla (revocar el acceso guardado en la app). Desconectar no borra los ficheros ya subidos a Drive.
 - Criterio 7: mismo aislamiento por usuario que el resto de la app — el token de Drive de un usuario nunca se usa para otro, y se guarda cifrado en la base de datos (igual criterio que cualquier secreto de terceros, constitution §2 "seguridad por defecto").
+- Criterio 8: si un envío a Drive falla (manual o programado), el backend deja en sus logs en qué paso ha fallado y el motivo técnico (estado HTTP y error devuelto por Google, o código de red), para poder diagnosticarlo. Nunca se registran tokens, secretos, cabeceras, URLs de subida ni contenido de la copia. El mensaje que ve el usuario no cambia.
 
 **H5 — Programar exportaciones automáticas**
 

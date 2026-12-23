@@ -1,5 +1,5 @@
 import { AuditLogService } from '../audit/audit-log.service.js';
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createReadStream, promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +24,8 @@ export type SaveConnectionResult = { ok: true } | { ok: false; reason: 'no_refre
  */
 @Injectable()
 export class GoogleDriveService {
+  private readonly logger = new Logger(GoogleDriveService.name);
+
   constructor(
     private readonly config: ConfigService,
     private readonly archives: AccountArchiveService,
@@ -158,7 +160,7 @@ export class GoogleDriveService {
       return res.data.trashed !== true;
     } catch (err) {
       if (isNotFoundError(err)) return false;
-      throw wrapDriveError(err);
+      throw this.wrapDriveError('comprobar carpeta', err);
     }
   }
 
@@ -174,7 +176,7 @@ export class GoogleDriveService {
       });
       return res.data.files?.[0]?.id;
     } catch (err) {
-      throw wrapDriveError(err);
+      throw this.wrapDriveError('buscar carpeta', err);
     }
   }
 
@@ -187,7 +189,7 @@ export class GoogleDriveService {
       });
       return res.data.id;
     } catch (err) {
-      throw wrapDriveError(err);
+      throw this.wrapDriveError('crear carpeta', err);
     }
   }
 
@@ -205,6 +207,7 @@ export class GoogleDriveService {
     filePath: string,
     sizeBytes: number,
   ): Promise<{ fileId: string; webViewLink: string }> {
+    let step = 'abrir subida';
     try {
       const session = await client.request({
         url: DRIVE_UPLOAD_URL,
@@ -220,6 +223,7 @@ export class GoogleDriveService {
       const location = headerValue(session.headers, 'location');
       if (!location) throw new Error('Google Drive no ha devuelto la URL de subida.');
 
+      step = 'subir fichero';
       const res = await client.request<{ id: string; webViewLink: string }>({
         url: location,
         method: 'PUT',
@@ -228,8 +232,17 @@ export class GoogleDriveService {
       });
       return { fileId: res.data.id, webViewLink: res.data.webViewLink };
     } catch (err) {
-      throw wrapDriveError(err);
+      throw this.wrapDriveError(step, err);
     }
+  }
+
+  /**
+   * Spec 032 H4 criterio 8: registra la causa antes de ocultarla al usuario.
+   * Solo campos elegidos: `GaxiosError.config` lleva las cabeceras con el token.
+   */
+  private wrapDriveError(step: string, err: unknown): BadRequestException {
+    this.logger.error(`Fallo en Google Drive (${step}): ${describeError(err)}`);
+    return toBadRequest(err);
   }
 }
 
@@ -244,6 +257,15 @@ function isNotFoundError(err: unknown): boolean {
   return err instanceof GaxiosError && (err.status ?? err.response?.status) === 404;
 }
 
+function describeError(err: unknown): string {
+  const { name, message, code } = err as { name?: string; message?: string; code?: string };
+  if (err instanceof GaxiosError && err.response) {
+    const data = err.response.data as { error?: unknown; error_description?: string } | undefined;
+    return JSON.stringify({ status: err.response.status, error: data?.error, description: data?.error_description, code });
+  }
+  return JSON.stringify({ name, message, code });
+}
+
 /**
  * Plan.md §9.7 — errores: 401/`invalid_grant` (token revocado desde fuera
  * de la app, p. ej. el usuario quitó el permiso en
@@ -251,7 +273,7 @@ function isNotFoundError(err: unknown): boolean {
  * borrar la conexión sola (plan.md §9.10 decisión 6); cualquier otro fallo
  * (cuota, 5xx de Google) da un mensaje genérico de "inténtalo más tarde".
  */
-function wrapDriveError(err: unknown): BadRequestException {
+function toBadRequest(err: unknown): BadRequestException {
   if (err instanceof GaxiosError) {
     const status = err.status ?? err.response?.status;
     const bodyText = JSON.stringify(err.response?.data ?? '');
