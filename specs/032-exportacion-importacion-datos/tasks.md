@@ -86,3 +86,4 @@
 ## Grupo 13 — H4: registrar la causa de un fallo al subir a Drive (spec.md H4 criterio 8, plan.md §9.7)
 
 - [x] **T13.1** — `GoogleDriveService`: `wrapDriveError` registra con `Logger` el paso y el motivo técnico del fallo, sin cambiar los mensajes al usuario. Hecho cuando: un test unitario provoca un fallo de Google y comprueba que el log contiene el paso, el estado y el error, y que no contiene el token ni la cabecera `Authorization`; los tests existentes siguen en verde.
+- [x] **T13.2** — Corregir la subida a Drive: `headerValue` no lee `Location` porque las cabeceras de gaxios en Node son las de `node-fetch`, que no pasan `instanceof Headers`; usar `.get()` cuando exista. Hecho cuando: un test unitario de `exportToDrive` con cabeceras de ese tipo (con `.get()`, sin ser `Headers` global) sube el fichero a la URL devuelta; los tests existentes siguen en verde.
