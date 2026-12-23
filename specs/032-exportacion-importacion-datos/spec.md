@@ -55,6 +55,7 @@ Como usuario quiero poder enviar el fichero de exportación (H1) directamente a 
 - Criterio 6: existe una forma de desconectar Google Drive desde la misma pantalla (revocar el acceso guardado en la app). Desconectar no borra los ficheros ya subidos a Drive.
 - Criterio 7: mismo aislamiento por usuario que el resto de la app — el token de Drive de un usuario nunca se usa para otro, y se guarda cifrado en la base de datos (igual criterio que cualquier secreto de terceros, constitution §2 "seguridad por defecto").
 - Criterio 8: si un envío a Drive falla (manual o programado), el backend deja en sus logs en qué paso ha fallado y el motivo técnico (estado HTTP y error devuelto por Google, o código de red), para poder diagnosticarlo. Nunca se registran tokens, secretos, cabeceras, URLs de subida ni contenido de la copia. El mensaje que ve el usuario no cambia.
+- Criterio 9: la app publica sin necesidad de iniciar sesión una política de privacidad en `/privacidad.html`, que Google exige para publicar la app OAuth (en modo de prueba el acceso a Drive caduca a los 7 días).
 
 **H5 — Programar exportaciones automáticas**
 
