@@ -246,10 +246,14 @@ export class GoogleDriveService {
   }
 }
 
-/** Las cabeceras de gaxios llegan como `Headers` (gaxios 7) o como objeto plano. */
+/**
+ * En Node, gaxios devuelve las cabeceras de `node-fetch`: tienen `.get()` pero
+ * no son instancia del `Headers` global. También pueden ser un objeto plano.
+ */
 function headerValue(headers: unknown, name: string): string | undefined {
-  if (headers instanceof Headers) return headers.get(name) ?? undefined;
-  const value = (headers as Record<string, unknown> | undefined)?.[name];
+  const bag = headers as { get?: (key: string) => string | null } & Record<string, unknown>;
+  if (typeof bag?.get === 'function') return bag.get(name) ?? undefined;
+  const value = bag?.[name];
   return typeof value === 'string' ? value : undefined;
 }
 
