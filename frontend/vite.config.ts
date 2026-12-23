@@ -16,6 +16,8 @@ export default defineConfig({
     // versión nueva, recarga").
     VitePWA({
       registerType: 'autoUpdate',
+      // La política de privacidad es un fichero estático: el Service Worker no debe cambiarla por el shell.
+      workbox: { navigateFallbackDenylist: [/^\/privacidad\.html/] },
       manifest: {
         name: 'Mi Economía',
         short_name: 'Mi Economía',
