@@ -192,7 +192,7 @@ describe('RegisterMovementPage', () => {
     renderPage('/movements/register/tx-1');
 
     expect(await screen.findByRole('heading', { name: 'Editar movimiento' })).toBeInTheDocument();
-    expect(getSpy).toHaveBeenCalledWith('tx-1');
+    await waitFor(() => expect(getSpy).toHaveBeenCalledWith('tx-1'));
     // Los 7 campos del movimiento, no solo concepto/importe — "mismo campo a
     // campo" (spec.md H3 criterio 1).
     await waitFor(() => expect(screen.getByLabelText('Concepto')).toHaveValue('Depósito gasolina'));
